@@ -1,0 +1,2347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fountainhead</title>
+<link rel="icon" href="/logo.png">
+<style>
+:root {
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --bg: #0b0b10; --side: #0f0f15; --panel: #15151d; --panel-2: #1c1c26; --hover: #20202b;
+  --border: #262634; --fg: #ecebf3; --fg-2: #b9b6c8; --muted: #84819a;
+  --accent: #a77ce8; --accent-2: #8f63d6; --accent-soft: rgba(167, 124, 232, .14);
+  --green: #5fd08a; --amber: #e8b45f; --orange: #f0954a; --red: #ef6b6b; --mono: "Cascadia Code", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--fg); font: 14px/1.6 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  display: flex; overflow: hidden; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }  /* hidden means hidden, whatever display a class sets */
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #2a2a38; border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
+
+aside { width: 272px; flex: none; background: var(--side); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; padding: 14px 10px; gap: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 2px 8px 4px; font-weight: 600; font-size: 16px; }
+.brand img { width: 28px; height: 28px; border-radius: 7px; }
+.copy-tag { font-size: 12px; font-weight: 600; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 1px 8px; margin-left: 2px; }
+.copy-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.copy-row small { display: block; color: var(--muted); font-size: 12px; }
+.copy-row .provs { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+.copy-row .provs label { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; cursor: pointer; }
+.copy-row .provs input { margin: 0; accent-color: var(--accent, #a78bfa); }
+.devhead { grid-column: 1 / -1; font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 0 0; text-transform: none; }
+.fh-dialog { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: min(420px, calc(100vw - 32px)); }
+.fh-dialog::backdrop { background: #0009; }
+.fh-dialog h3 { margin: 0 0 8px; font-size: 15px; }
+.fh-dialog p { margin: 0 0 16px; color: var(--muted); white-space: pre-wrap; font-size: 13px; }
+.fh-dialog input { width: 100%; margin-bottom: 16px; }
+.fh-dialog .row { display: flex; justify-content: flex-end; gap: 8px; }
+.fh-dialog .danger { background: #c2413a; border-color: #c2413a; color: #fff; }
+#targetBox { margin: 12px 24px 0; }  /* in the page above the toolbar: as an overlay it covered the toolbar, and at the bottom the message box (a click meant for that rerouted other programs) */
+#targetBox button { width: 100%; padding: 14px 18px; border-radius: 16px; background: var(--panel-2);
+  border: 2px solid var(--accent); text-align: left; display: grid; gap: 10px; cursor: pointer; }
+#targetBox button:hover { background: var(--hover); }
+#targetBox b { font-size: 18px; color: var(--fg); } #targetBox span { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 16px; border-bottom: 1px solid var(--border); background: var(--bg); }
+.toolbar .tb { font-size: 12.5px; color: var(--muted); padding: 5px 10px; border-radius: 7px; white-space: nowrap; }
+.toolbar .tb:hover, .toolbar .tb[aria-expanded="true"] { background: var(--hover); color: var(--fg); }
+.toolbar .tb.on { color: var(--fg); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--accent); }
+.toolbar .tbsep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+.toolbar #model { font-size: 12.5px; }
+#tools { display: none; }  /* the tools switch lives in the toolbar now */
+.tbpanel { position: absolute; z-index: 20; width: min(380px, calc(100vw - 24px)); max-height: 60vh; overflow: auto; background: var(--panel-2);
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px; box-shadow: 0 12px 32px #0008; font-size: 13px; }
+.tbpanel h4 { margin: 4px 0 8px; font-size: 12px; color: var(--muted); font-weight: 600; }
+.tbpanel .trow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.tbpanel .trow:last-child { border: 0; }
+.tbpanel .trow small { display: block; color: var(--muted); font-size: 12px; }
+.tbpanel .trow code { font-size: 12px; }
+.tbpanel .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.mem-text { width: 100%; min-height: 260px; background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font: 13px/1.5 var(--mono); }
+#chatView { position: relative; }
+.copy-new { display: flex; gap: 8px; margin-top: 12px; }
+.section { display: flex; flex-direction: column; gap: 8px; }
+.section + .section { border-top: 1px solid var(--border); padding-top: 12px; }
+.section.grow { flex: 1; min-height: 0; }
+.provs { display: flex; flex-direction: column; gap: 6px; }
+.pcard { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; background: var(--panel);
+  border: 1px solid transparent; cursor: pointer; transition: border-color .15s, background .15s; outline: none; }
+.pcard:hover, .pcard:focus-visible { background: var(--panel-2); }
+.pcard.on { border-color: var(--accent); background: var(--panel-2); }
+.server-down #provs, .server-down nav button[data-view="running"], .server-down #box { opacity: .45; pointer-events: none; }
+.mono { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 12.5px;
+  flex: none; color: #fff; }
+.m-chatgpt { background: #10a37f; }
+.m-gemini { background: linear-gradient(135deg, #4f8df5, #a26bf5); }
+.m-grok { background: #26262e; border: 1px solid #44444f; }
+.pinfo { flex: 1; min-width: 0; line-height: 1.3; }
+.pinfo b { display: block; font-size: 13.5px; font-weight: 600; }
+.pinfo small { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; }
+.pinfo .dot { width: 7px; height: 7px; }
+.badge { display: inline-block; min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 11px; text-align: center; }
+.badge[hidden] { display: none; }
+.jobrow { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.jobrow:hover { background: var(--hover); }
+.jobrow div { flex: 1; min-width: 0; } .jobrow small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pacts { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding-left: 42px; min-width: 0; }  /* own row: name and status always fit */
+.pacts .pact.quiet { background: none; border-color: transparent; margin-left: auto; }
+.pact.quiet:hover { color: var(--red); border-color: transparent; }
+pre.long:not(.open) code { display: block; max-height: 18.5em; overflow: hidden; }
+.msg.assistant:has(.stopbar) .actions { display: none; }  /* nothing to copy while it is still working */
+pre .more { display: block; margin: 6px 0 2px; font-size: 12px; color: var(--muted); }
+pre .more:hover { color: var(--fg); }
+.preview { width: 100%; height: 360px; border: 1px solid var(--border); border-radius: 8px; background: #fff; margin: 6px 0; }
+.cdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+.cdot.working { background: var(--green); animation: blink 1s infinite; } .cdot.ask { background: var(--amber); }
+.cdot.failed { background: var(--red); } .cdot.done { background: var(--muted); }
+.pact { font-size: 12px; font-weight: 600; color: var(--muted); padding: 4px 9px; border-radius: 8px; background: var(--bg);
+  border: 1px solid var(--border); white-space: nowrap; }
+.pact:hover { color: var(--fg); border-color: var(--muted); }
+.pact.in { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pact.in:hover { background: var(--accent-2); }
+.pact + .pact { margin-left: -4px; }
+:is(.body, .narr) img { max-width: 100%; max-height: 520px; border-radius: 12px; display: block; margin: 4px 0 10px; }
+.hint { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.model { background: var(--panel); color: var(--fg-2); border: 1px solid var(--border); border-radius: 8px; padding: 3px 8px;
+  font: inherit; font-size: 12px; outline: none; cursor: pointer; }
+.model:focus { border-color: var(--accent); }
+.attach[aria-pressed="true"] { background: var(--accent-soft); color: #dccbf8; }
+.steps { display: block; margin: 2px 0 10px; padding: 0; border-radius: 10px;
+  background: var(--panel); border: 1px solid var(--border); font-size: 12.5px; }
+.steps summary { display: flex; align-items: center; gap: 7px; padding: 5px 10px; color: var(--muted);
+  font-size: 13px; cursor: pointer; list-style: none; user-select: none; }
+.steps summary::-webkit-details-marker { display: none; }
+.steps summary::before { content: ""; width: 0; height: 0; flex: none; border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent; border-left: 5px solid var(--muted); transition: transform .15s; }
+.steps[open] summary::before { transform: rotate(90deg); }
+.steps[open] summary { margin-bottom: 4px; }
+.steps .step, .steps .narr, .steps .todo { margin-left: 10px; margin-right: 10px; }
+.steps .step:last-child, .steps .narr:last-child, .steps .todo:last-child { margin-bottom: 8px; }
+.step { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; color: var(--fg-2); }
+.step i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; align-self: center; }
+.step.running i { animation: blink 1s infinite; } .step.done i { background: var(--green); } .step.error i { background: var(--red); }
+.step b { font-family: var(--mono); font-weight: 600; color: var(--fg); }
+.step span { font-family: var(--mono); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 60%; }
+.step small { flex-basis: 100%; padding-left: 14px; color: var(--muted); }
+.narr { color: var(--fg); margin: 0 0 10px; overflow-wrap: anywhere; } .narr > :last-child { margin-bottom: 0; }
+.todo { margin: 4px 0 0; font-family: var(--mono); font-size: 12px; color: var(--fg-2); white-space: pre-wrap; }
+#prompts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }  /* docked above the message box */
+#prompts:empty { display: none; }
+.prompt .more-allow { font-size: 12px; color: var(--muted); margin-left: auto; }
+.prompt .more-allow summary { cursor: pointer; padding: 6px 4px; }
+.prompt .more-allow .row { margin-top: 6px; }
+.prompt { background: var(--panel-2); border: 1px solid var(--accent); border-radius: 14px; padding: 14px 16px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5); font-size: 13px; }
+.prompt pre { max-height: 50vh; overflow: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; margin: 8px 0; }
+.prompt p { margin: 6px 0; }
+.prompt textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin: 6px 0; }
+.prompt .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn.ghost { background: transparent; color: var(--fg-2); box-shadow: inset 0 0 0 1px var(--border); }
+.btn.ghost:hover { background: var(--hover); color: var(--fg); }
+.tool-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.tool-row:last-child { border: 0; }
+.tool-row div { flex: 1; min-width: 0; } .tool-row small { display: block; color: var(--muted); font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.new { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft);
+  color: #dccbf8; font-weight: 600; transition: background .15s; }
+.new:hover { background: rgba(167, 124, 232, .24); }
+.search { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; color: var(--fg);
+  outline: none; font: inherit; }
+.search:focus { border-color: var(--accent); }
+.label { color: var(--muted); font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .6px; padding: 4px 10px 0; }
+#chats { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; min-height: 0; }
+.chat { text-align: left; padding: 8px 10px; border-radius: 9px; color: var(--fg-2); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; flex: none; }
+.chat:hover { background: var(--hover); color: var(--fg); }
+.chat.on { background: var(--panel-2); color: var(--fg); }
+.chat.pending { font-style: italic; cursor: default; }
+.chat small { color: var(--muted); font-size: 11px; margin-right: 6px; }
+.chat.pending::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px;
+  background: var(--accent); animation: blink 1s infinite; vertical-align: middle; }
+.empty-list { color: var(--muted); padding: 8px 10px; font-size: 13px; }
+.account { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 11px; background: var(--panel); }
+.account .who { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; }
+.account small { display: block; color: var(--muted); font-size: 12px; }
+nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--panel); border-radius: 11px; padding: 4px; }  /* four tabs, two rows: always inside the sidebar */
+nav button { flex: 1; padding: 7px; border-radius: 8px; color: var(--muted); font-weight: 600; display: flex; align-items: center;
+  justify-content: center; gap: 7px; }
+nav button.on { background: var(--panel-2); color: var(--fg); }
+.btn { padding: 7px 13px; border-radius: 9px; background: var(--accent); color: #fff; font-weight: 600; white-space: nowrap; }
+.btn:hover { background: var(--accent-2); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+
+main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+header { height: 56px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 22px; border-bottom: 1px solid var(--border); }
+header h1 { font-size: 15px; font-weight: 600; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 99px; background: var(--panel);
+  border: 1px solid var(--border); font-size: 12.5px; color: var(--fg-2); }
+#banner { display: flex; margin: 0 22px; padding: 0 14px; border-radius: 12px; background: var(--panel);
+  border: 0 solid var(--border); align-items: center; gap: 12px; overflow: hidden; max-height: 0; opacity: 0;
+  transition: max-height .32s var(--ease), opacity .25s var(--ease), margin .32s var(--ease), padding .32s var(--ease); }
+#banner.show { margin-top: 14px; padding: 12px 14px; border-width: 1px; max-height: 240px; opacity: 1; }
+#banner .txt { flex: 1; }
+.bar { height: 6px; background: var(--panel-2); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+
+#chatView { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#msgs { flex: 1; overflow-y: auto; padding: 28px 0 10px; }
+.col { max-width: 800px; margin: 0 auto; padding: 0 24px; }
+.msg { margin: 0 0 24px; display: flex; flex-direction: column; }
+.msg .meta { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+.msg.user { align-items: flex-end; }
+.msg.user .body { background: var(--panel-2); border: 1px solid var(--border); padding: 10px 14px; border-radius: 18px 18px 4px 18px;
+  max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.user.queued { opacity: .58; }
+.msg.user .queued-label { display: inline-flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); padding: 3px 4px 3px 10px; border: 1px solid var(--border); border-radius: 99px; }
+.queued-label button { font-size: 12px; color: var(--fg); padding: 1px 9px; border-radius: 99px; background: var(--hover); }
+.msg.assistant .body { overflow-wrap: anywhere; }
+.msg.error .body { color: var(--red); }
+.msg.limit .body { color: var(--orange); }  /* a site's rate limit: not a failure, a wait */
+.appnote, .appnote :is(p, li, b, strong) { color: var(--accent); }  /* Fountainhead's own words, not the AI's */
+:is(.body, .narr) p { margin: 0 0 10px; } :is(.body, .narr) > :last-child { margin-bottom: 0; }
+:is(.body, .narr) h1, :is(.body, .narr) h2, :is(.body, .narr) h3, :is(.body, .narr) h4 { margin: 18px 0 8px; line-height: 1.3; }
+:is(.body, .narr) h1 { font-size: 21px; } :is(.body, .narr) h2 { font-size: 18px; } :is(.body, .narr) h3 { font-size: 15.5px; }
+:is(.body, .narr) ul, :is(.body, .narr) ol { margin: 0 0 10px; padding-left: 24px; } :is(.body, .narr) li { margin: 3px 0; }
+:is(.body, .narr) code { font-family: var(--mono); font-size: 12.5px; background: var(--panel-2); padding: 1px 6px; border-radius: 6px; }
+:is(.body, .narr) code.math { display: inline-block; box-sizing: border-box; max-width: 100%; min-width: 0; color: var(--fg); background: var(--panel-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+:is(.body, .narr) code.math.display { display: block; box-sizing: border-box; width: fit-content; max-width: 100%; min-width: 0; overflow-x: auto; overflow-y: hidden; white-space: pre; overflow-wrap: normal; }
+:is(.body, .narr) pre { background: #0e0e14; border: 1px solid var(--border); border-radius: 12px; margin: 0 0 12px; overflow: hidden; }
+:is(.body, .narr) pre .lang { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; font-size: 12px;
+  color: var(--muted); background: var(--panel); }
+:is(.body, .narr) pre .lang button { font-size: 12px; color: var(--muted); } :is(.body, .narr) pre .lang button:hover { color: var(--fg); }
+:is(.body, .narr) pre code { display: block; padding: 12px 14px; overflow-x: auto; background: none; white-space: pre; border-radius: 0; }
+:is(.body, .narr) blockquote { margin: 0 0 10px; padding: 2px 14px; border-left: 3px solid var(--accent); color: var(--fg-2); }
+:is(.body, .narr) table { border-collapse: collapse; margin: 0 0 12px; font-size: 13px; display: block; overflow-x: auto; }
+:is(.body, .narr) th, :is(.body, .narr) td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+:is(.body, .narr) th { background: var(--panel); }
+:is(.body, .narr) a { color: var(--accent); }
+:is(.body, .narr) hr { border: 0; border-top: 1px solid var(--border); margin: 14px 0; }
+.typing { display: inline-flex; gap: 4px; padding: 8px 0; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+.typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+.streaming .body > :last-child::after { content: "\258D"; color: var(--accent); animation: blink 1s infinite; }
+.stopbar { margin-top: 6px; display: flex; align-items: center; gap: 10px; } .stopbar .timer { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; } .stopbar button { font-size: 12px; color: var(--muted); padding: 2px 9px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--border); }
+.stopbar button:hover { background: var(--hover); color: var(--fg); }
+.actions { margin-top: 6px; display: flex; gap: 6px; opacity: .75; transition: opacity .15s; }  /* findable without hovering */
+.msg:hover .actions, .actions:focus-within, .msg:last-child .actions { opacity: 1; }
+.actions button { font-size: 12px; color: var(--muted); padding: 3px 10px; border-radius: 7px; box-shadow: inset 0 0 0 1px var(--border); }
+.actions button:hover { background: var(--hover); color: var(--fg); }
+.msg.error .actions button[data-act="retry"] { color: #fff; background: var(--accent); box-shadow: none; }
+button:focus-visible, [role="button"]:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hero { text-align: center; margin-top: 15vh; color: var(--muted); }
+.hero img { width: 64px; height: 64px; border-radius: 16px; margin-bottom: 14px; }
+.hero h2 { color: var(--fg); font-size: 26px; font-weight: 600; margin: 0 0 8px; }
+.hero code { font-family: var(--mono); font-size: 12.5px; background: var(--panel); padding: 2px 7px; border-radius: 6px; color: var(--fg-2); }
+.composer { flex: none; padding: 10px 0 16px; }
+.box { display: flex; align-items: flex-end; gap: 10px; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 20px; padding: 10px 10px 10px 18px; transition: border-color .15s; }
+.box:focus-within { border-color: var(--accent); }
+textarea { flex: 1; background: none; border: 0; outline: none; color: var(--fg); font: inherit; resize: none; max-height: 220px; padding: 7px 0; }
+textarea::placeholder { color: var(--muted); }
+.send { width: 38px; height: 38px; border-radius: 13px; background: var(--accent); display: grid; place-items: center; flex: none; transition: background .15s; }
+.send:hover { background: var(--accent-2); }
+.send:disabled { background: var(--panel-2); color: var(--muted); cursor: default; }
+.attach { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; flex: none; color: var(--fg-2); margin-left: -8px; }
+.attach:hover { background: var(--hover); color: var(--fg); }
+.attach:disabled { color: #4a4858; cursor: not-allowed; background: none; }
+.files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.files:empty { display: none; }
+.fchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 9px; background: var(--panel-2);
+  border: 1px solid var(--border); font-size: 12.5px; max-width: 260px; }
+.fchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fchip small { color: var(--muted); flex: none; }
+.fchip button { color: var(--muted); width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; flex: none; }
+.fchip button:hover { background: var(--hover); color: var(--fg); }
+.msg.user .files { justify-content: flex-end; margin: 0 0 6px; }
+.box.drop { border-color: var(--accent); background: var(--accent-soft); }
+.switch { display: flex; align-items: flex-start; gap: 14px; }
+.switch p { margin: 0; color: var(--muted); font-size: 13px; flex: 1; }
+.switch p b { display: block; color: var(--fg); font-size: 14px; margin-bottom: 2px; }
+.toggle { width: 44px; height: 26px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--border); position: relative;
+  flex: none; transition: background .15s, border-color .15s; }
+.toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted);
+  transition: transform .15s, background .15s; }
+.toggle[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+.toggle[aria-checked="true"]::after { transform: translateX(18px); background: #fff; }
+.hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
+.composer .col { position: relative; }
+.wsline a { color: var(--fg-2); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.wsmenu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 20; min-width: 230px; max-width: min(420px, 100%);
+  background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 5px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5); font-size: 13px; }
+.wsmenu[hidden] { display: none; }
+.wsmenu .head { padding: 6px 9px 8px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.wsmenu .head span { color: var(--fg-2); }
+.wsmenu button { display: block; width: 100%; text-align: left; padding: 7px 9px; border-radius: 7px; color: var(--fg); }
+.wsmenu button:hover { background: var(--hover); }
+.wsmenu button small { color: var(--muted); font-size: 11px; margin-left: 4px; }
+.wsmenu .sep { height: 1px; background: var(--border); margin: 5px 4px; }
+.wsmenu button.danger { color: var(--red); }
+.overlay { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
+.modal { width: min(480px, calc(100% - 32px)); background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+  padding: 20px 22px; box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+.modal h3 { margin: 0 0 10px; font-size: 16px; }
+.modal p { margin: 0 0 10px; color: var(--fg-2); font-size: 14px; line-height: 1.5; }
+.modal code { font-family: var(--mono); color: var(--fg); word-break: break-all; }
+.modal .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+
+#tel { flex: 1; overflow-y: auto; padding: 22px; display: none; }
+#tel.show { display: block; }
+#guide { flex: 1; overflow-y: auto; padding: 22px; display: none; }
+#running { flex: 1; overflow-y: auto; padding: 12px 22px; display: none; } #running.show { display: block; }
+#guide.show { display: block; }
+#guide .doc { max-width: 760px; margin: 0 auto; line-height: 1.55; }
+#guide .devdocs { margin-top: 24px; color: var(--muted); font-size: 13px; }
+#guide .devdocs summary { cursor: pointer; font-weight: 600; }
+#guide h2 { margin: 26px 0 8px; font-size: 17px; }
+#guide h2:first-child { margin-top: 0; }
+#guide li, #guide p { margin: 4px 0; color: var(--text-2, inherit); }
+#guide code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.card h3 { margin: 0 0 12px; font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; }
+.stat b { display: block; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.stat span { color: var(--muted); font-size: 12px; }
+.rows > div { display: flex; justify-content: space-between; gap: 14px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.rows > div:last-child { border: 0; }
+.rows span:first-child { color: var(--muted); flex: none; }
+.rows.rel span:first-child { flex: 1; color: var(--text); line-height: 1.5; text-align: left; white-space: normal; }
+.rows.rel small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.rows span:last-child { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.check { display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.check:last-child { border: 0; }
+.check .ic { width: 20px; height: 20px; border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex: none; margin-top: 1px; }
+.ok .ic { background: rgba(95, 208, 138, .15); color: var(--green); }
+.warn .ic { background: rgba(232, 180, 95, .15); color: var(--amber); }
+.bad .ic { background: rgba(239, 107, 107, .15); color: var(--red); }
+.check small { display: block; color: var(--muted); }
+.ep { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px;
+  padding: 6px 8px 6px 10px; margin-bottom: 8px; font-family: var(--mono); font-size: 12px; }
+.ep b { color: var(--accent); font-weight: 600; width: 34px; flex: none; }
+.ep span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ep button { font-family: "Segoe UI", sans-serif; font-size: 12px; color: var(--muted); padding: 2px 8px; border-radius: 6px; }
+.ep button:hover { background: var(--hover); color: var(--fg); }
+.logcard { margin-top: 14px; }
+#log { font-family: var(--mono); font-size: 12px; height: 300px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 10px; padding: 8px 10px; }
+#log div { white-space: pre-wrap; padding: 1px 0; }
+#log .t { color: var(--muted); margin-right: 10px; }
+#log .error { color: var(--red); } #log .warning { color: var(--amber); }
+#toast { position: fixed; bottom: 22px; right: 22px; background: var(--panel-2); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  padding: 10px 14px; border-radius: 10px; max-width: 380px; box-shadow: 0 10px 30px rgba(0, 0, 0, .45); display: none; }
+@media (max-width: 900px) { aside { width: 220px; padding: 12px 8px; } }  /* small windows: the chat keeps its room */
+#signin { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; }
+#signin[hidden] { display: none; }
+#signin .sbox { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; max-width: 96vw; max-height: 96vh; outline: none; }
+#signin .sbar { flex: none; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); white-space: nowrap; }  /* never squeezed by the picture */
+#signin .sbar b { color: var(--fg); flex: 1; } #signin .sbar span { overflow: hidden; text-overflow: ellipsis; }
+#signin .sbar button { color: var(--fg); padding: 4px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--border); }
+#signin img { display: block; min-height: 0; object-fit: contain; max-width: calc(96vw - 22px); max-height: calc(96vh - 70px); border-radius: 6px; cursor: default; background: #fff; }
+#toBottom { position: absolute; left: 50%; transform: translateX(-50%); bottom: 110px; z-index: 6; width: 34px; height: 34px;
+  border-radius: 50%; background: var(--panel); box-shadow: inset 0 0 0 1px var(--border), 0 4px 14px rgba(0,0,0,.35); color: var(--fg-2); }
+#toBottom:hover { color: var(--fg); }
+/* Fountainhead's own sign-in screen: the login page's current step, drawn in the app's style */
+.sform { width: min(420px, 90vw); align-self: center; display: flex; flex-direction: column; gap: 12px; padding: 18px 6px 10px; }
+.sform h3 { margin: 0; font-size: 20px; font-weight: 600; color: var(--fg); }
+.sform .site { font-size: 12px; color: var(--muted); margin-top: -8px; }
+.sform .note { font-size: 13px; color: var(--fg-2); } .sform .note.err { color: var(--red); }
+.sform label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+.sform input[type=text], .sform input[type=email], .sform input[type=password], .sform input[type=tel],
+.sform input[type=number], .sform input[type=search], .sform input:not([type]), .sform select {
+  background: var(--bg); color: var(--fg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font: inherit; }
+.sform input:focus, .sform select:focus { outline: none; border-color: var(--accent); }
+.sform .check { flex-direction: row; align-items: center; color: var(--fg-2); }
+.sform .acts { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.sform .acts button { padding: 10px 12px; border-radius: 10px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--border); color: var(--fg); text-align: center; }
+.sform .acts button.main { background: var(--accent); box-shadow: none; color: #fff; }
+.sform .acts button.way { font-weight: 500; font-size: 13px; padding: 9px 12px; }
+.sform .or { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; margin: 2px 0; }
+.sform .or::before, .sform .or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.sform .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin-top: 2px; }
+.sform .links button { font-size: 12px; color: var(--muted); padding: 2px; } .sform .links button:hover { color: var(--fg); text-decoration: underline; }
+.sform .acts button:hover { filter: brightness(1.15); }
+.speek { align-self: center; font-size: 12px; color: var(--muted); text-decoration: underline; }
+#signinView.hide { display: none; }
+#sideBtn { display: none; font-size: 18px; color: var(--muted); padding: 2px 6px; border-radius: 6px; }
+#sideBtn:hover { background: var(--hover); color: var(--fg); }
+#sideClose { display: none; position: absolute; top: 12px; right: 10px; font-size: 18px; color: var(--muted); padding: 2px 8px; border-radius: 6px; }
+#sideClose:hover { background: var(--hover); color: var(--fg); }
+@media (max-width: 720px) {  /* narrow: the chats slide over the conversation instead of squeezing it */
+  #sideBtn { display: block; }
+  aside { position: fixed; inset: 0 auto 0 0; z-index: 30; width: min(280px, 85vw); transform: translateX(-100%); transition: transform .15s ease-out; }
+  body.side aside { transform: none; box-shadow: 0 0 40px rgba(0,0,0,.5); }
+  body.side::after { content: ''; position: fixed; inset: 0; background: #0008; z-index: 9; }  /* the backdrop: a click on it closes */
+  #sideClose { display: block; }
+  header { padding: 0 12px; }
+}
+.model-error { color: var(--red, #c44); font-size: 12px; }
+.model-error button { margin-left: 6px; }
+/* loading: any element with aria-busy="true" dims and shows a spinner (after .2s, so quick loads don't flicker).
+   setBusy() and the fetch wrapper set it; images get a spinner behind them until they load. */
+[aria-busy="true"] { position: relative; min-height: 24px; }
+[aria-busy="true"] > * { transition: opacity 0s .2s; opacity: .35; pointer-events: none; }
+[aria-busy="true"]::after { content: ''; position: absolute; top: 50%; left: 50%; width: 16px; height: 16px;
+  margin: -10px 0 0 -10px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%;
+  animation: fhspin .7s linear infinite, fhshow .15s .2s both; z-index: 5; pointer-events: none; }
+button[aria-busy="true"] { color: transparent !important; }  /* a button's label is a bare text node */
+button[aria-busy="true"] > * { visibility: hidden; }
+/* 3.1.9, the user's rule: nothing pops in unannounced. A part still empty while it loads shows a shimmering skeleton
+   at about the size it will be (not a lone spinner), and what arrives fades in (.fh-reveal, set when aria-busy ends). */
+div[aria-busy="true"]:empty, #grid[aria-busy="true"]:empty { min-height: 72px; }
+#provs[aria-busy="true"]:empty { min-height: 132px; } #chats[aria-busy="true"]:empty { min-height: 160px; }
+#grid[aria-busy="true"]:empty { min-height: 220px; }
+div[aria-busy="true"]:empty::after, span[aria-busy="true"]:empty::after, button[aria-busy="true"]:empty::after { display: none; }
+div[aria-busy="true"]:empty::before { content: ''; position: absolute; inset: 4px 2px; border-radius: 8px;
+  background: linear-gradient(90deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%),
+    repeating-linear-gradient(to bottom, var(--hover) 0 34px, transparent 34px 44px);
+  background-size: 200% 100%, 100% 100%; animation: fhshimmer 1.3s linear infinite; }
+span[aria-busy="true"]:empty, button[aria-busy="true"]:empty { display: inline-block; min-width: 64px; min-height: 18px; border-radius: 6px;
+  vertical-align: middle; background: linear-gradient(90deg, var(--hover) 30%, rgba(255,255,255,.09) 50%, var(--hover) 70%) 0 0 / 200% 100%;
+  animation: fhshimmer 1.3s linear infinite; }
+.sk { border-radius: 8px; background: linear-gradient(90deg, var(--hover) 30%, rgba(255,255,255,.09) 50%, var(--hover) 70%) 0 0 / 200% 100%;
+  animation: fhshimmer 1.3s linear infinite; }
+.sk.h { height: 24px; width: 55%; } .sk.s { height: 12px; width: 30%; margin-top: -6px; } .sk.f { height: 42px; } .sk.b { height: 40px; }
+@keyframes fhshimmer { from { background-position: 100% 0, 0 0; } to { background-position: -100% 0, 0 0; } }
+.fh-reveal > *, .sform.fh-reveal { animation: fhin .22s ease-out both; }
+@keyframes fhin { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+.fh-pop { animation: fhin .28s var(--ease); }
+button, input, textarea, select, a, .pcard, .chat, .tb, .dot, .pact { transition: background-color .18s var(--ease),
+  color .18s var(--ease), border-color .18s var(--ease), box-shadow .18s var(--ease), opacity .18s var(--ease); }
+.skl { display: inline-block; height: 10px; border-radius: 6px; vertical-align: middle;
+  background: linear-gradient(90deg, var(--hover) 30%, rgba(255,255,255,.09) 50%, var(--hover) 70%) 0 0 / 200% 100%;
+  animation: fhshimmer 1.3s linear infinite; }
+.skl.b { height: 24px; width: 54px; border-radius: 8px; }
+.skrow { height: 30px; margin: 3px 4px; border-radius: 8px;
+  background: linear-gradient(90deg, var(--hover) 30%, rgba(255,255,255,.07) 50%, var(--hover) 70%) 0 0 / 200% 100%;
+  animation: fhshimmer 1.3s linear infinite; }
+#signin.closing { animation: fhout .2s var(--ease) both; }
+#signin.closing .sbox { animation: fhpopout .2s var(--ease) both; }
+@keyframes fhout { to { opacity: 0; } }
+@keyframes fhpopout { to { opacity: 0; transform: scale(.97); } }
+#toast { transition: opacity .25s var(--ease), translate .25s var(--ease); }
+#toast.leaving { opacity: 0; translate: 0 8px; }
+#signin:not([hidden]) { animation: fhshow .2s var(--ease) both; }
+#signin:not([hidden]) .sbox { animation: fhpop .26s var(--ease) both; }
+@keyframes fhpop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
+#toast[style*="block"] { animation: fhin .28s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; animation-iteration-count: 1 !important; } }
+@keyframes fhspin { to { transform: rotate(360deg); } }
+@keyframes fhshow { from { opacity: 0; } to { opacity: 1; } }
+img:not(.fh-loaded) { min-width: 24px; min-height: 24px; background: center / 20px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8' fill='none' stroke='%23a77ce8' stroke-width='2' stroke-dasharray='30 60'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 10 10' to='360 10 10' dur='.7s' repeatCount='indefinite'/%3E%3C/circle%3E%3C/svg%3E"); }
+.brand img:not(.fh-loaded) { min-width: 0; min-height: 0; }
+</style>
+<script src="/vendor/marked.min.js"></script>  <!-- bundled marked 12.0.2; md() is the fallback -->
+</head>
+<body>
+<dialog id="memDialog" class="fh-dialog" style="width: min(640px, calc(100vw - 32px))"><h3>This chat's memory</h3>
+  <p>What the AI wrote down to remember, under fixed headings: every 10 messages, and every 20 tool steps in a long task, it updates this. Fountainhead puts it at the top of new messages, so the AI sees it without asking. Edit freely: your wording is kept.</p>
+  <textarea class="mem-text" id="memText"></textarea><small id="memPath" style="display:block;color:var(--muted);margin:6px 0 12px"></small>
+  <div class="row"><button class="btn ghost" data-mem="close">Close</button><button class="btn" data-mem="save">Save</button></div></dialog>
+<dialog id="fhDialog" class="fh-dialog"><h3></h3><p></p><input class="search" hidden>
+  <div class="row"><button class="btn ghost" data-dlg="no">Cancel</button><button class="btn" data-dlg="yes">OK</button></div></dialog>
+<aside>
+  <button id="sideClose" aria-label="Close chats" title="Close">&times;</button>
+  <div class="brand"><img src="/logo.png" alt="">Fountainhead<span id="copyName" class="copy-tag" hidden></span></div>
+  <div class="section">
+    <div class="label">Providers</div>
+    <div class="provs" id="provs" aria-busy="true"></div>
+  </div>
+  <div class="section grow">
+    <div class="label" id="chatsLabel">Chats</div>
+    <button class="new" id="newChat">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      New chat</button>
+    <input class="search" id="search" placeholder="Search chats (Ctrl+K)" autocomplete="off">
+    <div id="chats" aria-busy="true"></div>
+  </div>
+  <nav>
+    <button class="on" data-view="chat"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
+    <button data-view="tel"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+    <button data-view="guide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 8h7"/></svg>Guide</button>
+    <button data-view="running"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Running <span id="runCount" class="badge" hidden></span></button>
+  </nav>
+</aside>
+<div id="signin" hidden><div class="sbox" tabindex="0"><div class="sbar"><b id="signinTitle">Sign in</b>
+  <span id="signinHint"></span><button data-sact="close">Close</button></div>
+  <div id="signinForm" class="sform"></div>
+  <button id="signinPeek" class="speek" hidden>Show the page itself</button>
+  <img id="signinView" alt="The sign-in page"></div></div>
+<main>
+  <header><button id="sideBtn" aria-label="Show chats" title="Chats">&#9776;</button><h1 id="title">New chat</h1><span class="chip"><span class="dot" id="stDot"></span><span id="stText">Starting...</span></span></header>
+  <div id="banner"><div class="txt"><div id="bannerText"></div><div class="bar" id="bar" hidden><i></i></div></div>
+    <button class="btn" id="retry" hidden>Retry now</button></div>
+  <div id="chatView">
+    <div class="toolbar" id="toolbar" role="toolbar" aria-label="Chat controls">
+      <button type="button" id="tbTools" class="tb" aria-haspopup="true" aria-busy="true"></button>
+      <button type="button" id="tbFolders" class="tb" aria-haspopup="true"></button>
+      <button type="button" id="tbMemory" class="tb">Memory</button>
+      <span class="tbsep"></span>
+      <span id="tbModel" aria-busy="true"></span>
+      <button type="button" id="tbFiles" class="tb"></button>
+      <button type="button" id="tbScreen" class="tb" title="Let the AI use your own screen, mouse and keyboard in this chat (off: it works out of sight)"></button>
+      <button type="button" id="tbAsk" class="tb"></button>
+      <span class="tbsep"></span>
+      <button type="button" id="tbChat" class="tb" aria-haspopup="true">Chat</button>
+    </div>
+    <div class="tbpanel" id="tbPanel" hidden></div>
+    <div id="msgs"><div class="col" id="col"></div></div>
+    <button id="toBottom" aria-label="Scroll to the newest message" hidden>&#8595;</button>
+    <div class="composer"><div class="col">
+      <div class="wsmenu" id="wsmenu" hidden></div>
+      <div id="prompts"></div>
+      <div class="files" id="files"></div>
+      <div class="box" id="box">
+        <button class="attach" id="attach" title="Attach files">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
+        <input type="file" id="picker" multiple hidden>
+        <button class="attach" id="tools" title="Tools: let the AI read, search, edit and run things in your workspace" aria-pressed="false">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.8-.6-.6-2.8z"/></svg></button>
+        <textarea id="input" rows="1" placeholder="Message ChatGPT"></textarea>
+        <button class="send" id="send" disabled title="Send">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+      <div class="hint"><select id="model" class="model" title="Model" hidden></select>
+        <span id="modelError" class="model-error" hidden></span>
+        <span id="wsbar" class="wsline"></span>
+        <span id="firstHint">Enter to send, Shift+Enter for a new line. Closing this window keeps Fountainhead in the tray.</span></div>
+    </div></div>
+  </div>
+  <div id="tel"><div class="grid" id="grid" aria-busy="true" data-quiet></div>
+    <div class="card logcard"><h3>Event log</h3><div id="log"></div></div></div>
+  <div id="running"><div id="runningList" data-quiet></div></div>
+  <div id="guide"><div class="doc">
+    <h2>Chat</h2>
+    <p>Pick ChatGPT, Gemini or Grok on the left, type, press Enter. Fountainhead uses your own accounts in a hidden browser. Closing the window keeps it running in the tray.</p>
+    <h2>The bar under the chat title</h2>
+    <p><b>Tools</b>: turn tools on, see every tool the AI has (including ones it made itself with make_tool), and set approvals and step limits. <b>Folders</b>: the main folder plus any more folders the AI may use; it changes files only inside them. <b>Memory</b>: what the AI remembers from this chat; every 10 messages (and every 20 tool steps) it writes this down, Fountainhead puts it at the top of new messages, and you can read and edit it. Also: the model, how files are sent, Ask before changes, and the chat's own menu.</p>
+    <h2>Approve or stop</h2>
+    <p>With "Ask before changes" on (Settings), every change waits for your Allow. Stop ends a reply. A message you send while it works joins that task.</p>
+    <h2>When a provider fails</h2>
+    <p>Signed out: press Sign in on its card. A site asking something: press Open on its card. The error text says what happened; Settings shows how well each AI is doing.</p>
+    <p>Usage limit: the message waits until the time the site names (15 minutes when it names none), then goes on in the same chat by itself. A limit of more than an hour, or one met by another program through the OpenAI port, fails with the site's own words instead.</p>
+    <h2>Several chats at once</h2>
+    <p>Each provider has one hidden browser, with one tab per busy chat (up to 3). The chats of one account take turns sending, so they wait in line. For real parallel work, start copies on other accounts.</p>
+    <h2>More copies</h2>
+    <p>Settings, Fountainhead copies: start a named copy for another account. Each copy has its own sign-ins and runs in parallel. When several run, press the big box in the one other programs should use.</p>
+    <details class="devdocs"><summary>For developers</summary>
+    <ul><li><b>IN port 51710:</b> <code>POST /ask</code> with {"prompt", "provider", "chat", "agent", "workspace"}; also OpenAI-compatible <code>POST /v1/chat/completions</code>.</li>
+    <li><b>OUT port 51711:</b> <code>GET /responses?since=N</code>, <code>GET /stream</code>, <code>GET /chats?provider=P</code>.</li>
+    <li><b>UI port 51712:</b> this window, <code>GET /api/telemetry</code>, <code>GET /api/copies</code>, <code>POST /api/copies {"name", "window": false}</code> (API mode: no window), <code>POST /api/window {"open": true|false}</code> (this copy). Copies use 51720, 51730... Localhost only.</li>
+    <li>Tools: <code>read write append edit ls glob grep powershell webfetch websearch todo notebook_edit ask task make_tool bench desktop fountainhead done</code>. The AI ends a task with a done block.</li></ul></details>
+  </div></div>
+</main>
+<div id="toast"></div>
+<script>
+const $ = id => document.getElementById(id);
+try {
+  if (localStorage.getItem('fh-first-hint-seen')) $('firstHint')?.remove();
+  else localStorage.setItem('fh-first-hint-seen', '1');
+} catch {}
+// Loading icons (the user's rule, 11-19: every element shows one until it has loaded). Each request marks the
+// elements it fills as busy until it answers; counted, so overlapping requests don't clear each other.
+const BUSY_FOR = {'/api/chats': ['chats'], '/api/search': ['chats'], '/api/chat_action': ['chats'],
+  '/api/models': ['tbModel'], '/api/telemetry': ['provs', 'grid'], '/api/settings': ['grid'], '/api/copies': ['grid'],
+  '/api/target': ['grid'], '/api/personalize': ['grid'], '/api/jobs': ['runningList'], '/api/prompts': ['prompts'],
+  '/api/workspace': ['wsbar', 'tbFolders'], '/api/folders': ['wsbar', 'tbFolders'], '/api/allowed': ['wsbar'],
+  '/api/environment': ['wsbar'], '/api/tools': ['tbTools'], '/api/alltools': ['tbTools', 'tbPanel'],
+  '/api/chat-settings': ['tbPanel'], '/api/memory': ['tbMemory'], '/api/history/clear': ['log'], '/api/undo': ['col']};
+const busyCount = new Map();
+function setBusy(id, d) {
+  const n = Math.max(0, (busyCount.get(id) || 0) + d);
+  busyCount.set(id, n);
+  document.getElementById(id)?.setAttribute('aria-busy', String(n > 0));
+}
+const rawFetch = window.fetch.bind(window);
+window.fetch = (url, ...rest) => {
+  const ids = BUSY_FOR[String(url).split('?')[0]] || [];
+  ids.forEach(id => setBusy(id, 1));
+  const p = rawFetch(url, ...rest);
+  p.finally(() => ids.forEach(id => setBusy(id, -1))).catch(() => {});
+  return p;
+};
+document.addEventListener('load', e => { if (e.target.tagName === 'IMG') e.target.classList.add('fh-loaded'); }, true);
+// a part that finishes loading fades its content in (every aria-busy in the page, however it was set)
+new MutationObserver(ms => ms.forEach(m => {
+  const el = m.target;
+  if (m.oldValue === 'true' && el.getAttribute('aria-busy') !== 'true') {
+    el.classList.remove('fh-reveal'); void el.offsetWidth; el.classList.add('fh-reveal');
+    setTimeout(() => el.classList.remove('fh-reveal'), 300);
+  }
+})).observe(document.documentElement, {subtree: true, attributes: true, attributeFilter: ['aria-busy'], attributeOldValue: true});
+// 3.1.9, the user's rule: nothing in the window appears abruptly. Whatever is shown (unhidden, given "show", display
+// turned on) or added fades in. A list drawn again fades only what is new in it, and text that only grew (an answer
+// streaming in) doesn't flash.
+function smoothly(el, fn) {  // a height change animates from the old height to the new one
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return fn();
+  const h0 = el.getBoundingClientRect().height;  // mid-animation this is the animated height: a new change continues from it
+  el.getAnimations().forEach(a => a.id === 'fh-h' && a.cancel());
+  fn();
+  const h1 = el.getBoundingClientRect().height;
+  if (Math.abs(h1 - h0) < 1) return;
+  const a = el.animate([{height: h0 + 'px', overflow: 'hidden'}, {height: h1 + 'px', overflow: 'hidden'}],
+    {duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)'});
+  a.id = 'fh-h';
+}
+function fhPop(el) {
+  if (!(el instanceof HTMLElement) || el.closest('#signinView')) return;
+  el.classList.remove('fh-pop'); void el.offsetWidth; el.classList.add('fh-pop');
+  el.addEventListener('animationend', () => el.classList.remove('fh-pop'), {once: true});
+}
+new MutationObserver(ms => {
+  for (const m of ms) {
+    const el = m.target;
+    if (m.type === 'attributes') {
+      if (m.attributeName === 'hidden' ? m.oldValue !== null && !el.hidden
+          : m.attributeName === 'class' ? /\b(show|open|on)\b/.test(el.className) && !/\b(show|open|on)\b/.test(m.oldValue || '')
+          : /display:\s*none/.test(m.oldValue || '') && !/display:\s*none/.test(el.getAttribute('style') || '')) fhPop(el);
+      continue;
+    }
+    if (el.closest?.('[data-quiet]')) continue;  // a page redrawn with new values (Settings): nothing new appeared
+    const gone = [...m.removedNodes].map(n => n.textContent || '');
+    for (const n of m.addedNodes) {
+      if (n.nodeType !== 1) continue;
+      const t = n.textContent || '';
+      if (!gone.some(g => g && t.startsWith(g))) fhPop(n);
+    }
+  }
+}).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'], attributeOldValue: true});
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') e.target.classList.add('fh-loaded'); }, true);
+for (const img of document.images) if (img.complete) img.classList.add('fh-loaded');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const post = (path, body) => fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})})
+  .then(r => r.json()).catch(() => ({error: 'Fountainhead is not responding'}));
+const idOf = c => (String(c || '').match(/\/(?:c|uc)\/([\w-]+)/) || [])[1] || c || null;
+
+let active = null;     // chat id shown in the pane; null = a new chat
+let current = null;    // the engine's "current chat"
+let prov = 'chatgpt', names = {chatgpt: 'ChatGPT', gemini: 'Gemini', grok: 'Grok'};
+let chats = {}, status = {accounts: {}, current: {}}, view = 'chat', ports = {in: 51710, out: 51711}, pane = 0, firstAnswer = null;
+const reqs = new Map(); // request id -> {el, mine, pane}
+
+// ---------- Markdown (answers arrive as Markdown) ----------
+function inline(s) {
+  const saved = [];
+  const hold = html => { const token = `FHMATHX${saved.length}X`; saved.push(html); return token; };
+  s = String(s).replace(/`+[^`\n]*?`+/g, m => hold('<code>' + esc(m.slice(m.match(/^`+/)[0].length, -m.match(/`+$/)[0].length)) + '</code>'));
+  const mathHtml = (tex, display) => '<code class="math' + (display ? ' display' : '') + '" data-tex="' + esc(tex).replace(/\n/g, '&#10;') + '">' + esc(tex) + '</code>';
+  s = s.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, a, b) => hold(mathHtml(a ?? b, true)));
+  s = s.replace(/\\\(([^\n]*?\S)\\\)|\$(?!\s)(?!\d[^$\n]*\$\d)([^$\n]*?\S)\$(?![\d$])/g, (_, a, b) => hold(mathHtml(a ?? b, false)));
+  let html = esc(s)
+    .replace(/!\[([^\]]*)\]\((https?:[^)\s]+)\)/g, (_, alt, src) => /^https?:\/\/(127\.0\.0\.1|localhost)[:\/]/.test(src)
+      ? `<a href="${src}" target="_blank" rel="noreferrer"><img src="${src}" alt="${alt}"></a>`
+      : `<button type="button" class="remote-img tb" data-src="${src}" data-alt="${alt}" title="${src}">Show picture from ${(src.match(/^https?:\/\/([^\/?#]+)/) || [])[1] || 'the web'}</button>`)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<em>$2</em>')
+    .replace(/~~([^~]+)~~/g, '<del>$1</del>')
+    .replace(/\[([^\]]+)\]\((https?:[^()\s]*(?:\([^()\s]*\)[^()\s]*)*)\)/g, '<a href="$2" target="_blank" rel="noreferrer">$1</a>');
+  // bare URLs become links only in plain text: never inside a tag's attributes or an existing link (3.1.8: XSS)
+  let inA = 0;
+  html = html.split(/(<[^>]*>)/).map((p, i) => {
+    if (i % 2) { if (/^<a[\s>]/i.test(p)) inA++; else if (/^<\/a>/i.test(p)) inA = Math.max(0, inA - 1); return p; }
+    return inA ? p : p.replace(/(^|[\s(])(https?:\/\/[^\s<)"']+[^\s<)"'.,;:!?])/g, '$1<a href="$2" target="_blank" rel="noreferrer">$2</a>');
+  }).join('');
+  return html.replace(/FHMATHX(\d+)X/g, (_, n) => saved[+n] ?? _);
+}
+let katexPromise = null;
+function renderMath(root) {
+  const nodes = [...root.querySelectorAll('code.math:not([data-rendered])')];
+  if (!nodes.length) return;
+  if (!katexPromise) katexPromise = new Promise((resolve, reject) => {
+    if (!document.querySelector('link[data-katex]')) {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet'; css.dataset.katex = '1';
+      css.href = '/vendor/katex/katex.min.css';  // bundled KaTeX 0.16.11: works offline
+      document.head.appendChild(css);
+    }
+    const script = document.createElement('script');
+    script.src = '/vendor/katex/katex.min.js';
+    script.onload = () => window.katex ? resolve(window.katex) : reject(new Error('KaTeX unavailable'));
+    script.onerror = () => reject(new Error('KaTeX unavailable'));
+    document.head.appendChild(script);
+  });
+  katexPromise.then(katex => nodes.forEach(node => {
+    if (!node.isConnected) return;
+    try {
+      katex.render(node.dataset.tex || node.textContent, node, {
+        displayMode: node.classList.contains('display'), throwOnError: false
+      });
+      node.dataset.rendered = '1';
+    } catch { /* Raw TeX remains visible if rendering fails. */ }
+  })).catch(() => { /* Raw TeX remains visible offline. */ });
+}
+
+const ITEM = /^\s*([-*+]|\d+[.)]) /;
+function list(lines) {
+  const ordered = /^\s*\d/.test(lines[0]), base = lines[0].match(/^\s*/)[0].length;
+  let html = ordered ? `<ol start="${parseInt(lines[0]) || 1}">` : '<ul>', item = null, sub = [];
+  const task = t => t.replace(/^\[( |x|X)\] /, (_, c) => c === ' ' ? '<span class="task">&#9744;</span> ' : '<span class="task done">&#9745;</span> ');
+  const flush = () => { if (item !== null) html += `<li>${task(inline(item))}${sub.length ? list(sub) : ''}</li>`; sub = []; };
+  for (const l of lines) {
+    const ind = l.match(/^\s*/)[0].length;
+    if (ind <= base && ITEM.test(l)) { flush(); item = l.replace(ITEM, ''); }
+    else if (ITEM.test(l)) sub.push(l);
+    else if (sub.length) sub.push(l); else item += ' ' + l.trim();
+  }
+  flush();
+  return html + (ordered ? '</ol>' : '</ul>');
+}
+function mdx(src) {  // marked's block structure (nested lists, quotes, tables), Fountainhead's inline and code rendering
+  if (!window.marked?.lexer) return md(src);
+  try { return blocks(window.marked.lexer(String(src))); } catch { return md(src); }
+}
+function blocks(tokens) {
+  return tokens.map(t => {
+    switch (t.type) {
+      case 'code': return md('```' + (t.lang || '') + '\n' + t.text + '\n```');
+      case 'heading': return `<h${t.depth}>${inline(t.text)}</h${t.depth}>`;
+      case 'paragraph': return `<p>${inline(t.text).replace(/\n/g, '<br>')}</p>`;
+      case 'text': return t.tokens?.some(x => x.type !== 'text' && x.type !== 'escape' && !['strong', 'em', 'codespan', 'link', 'del', 'image', 'br'].includes(x.type))
+        ? blocks(t.tokens) : inline(t.text).replace(/\n/g, '<br>');
+      case 'list': {
+        const tag = t.ordered ? 'ol' : 'ul', start = t.ordered && t.start !== 1 && t.start !== '' ? ` start="${+t.start}"` : '';
+        return `<${tag}${start}>` + t.items.map(it => `<li>${it.task ? `<input type="checkbox" disabled${it.checked ? ' checked' : ''}> ` : ''}${blocks(it.tokens)}</li>`).join('') + `</${tag}>`;
+      }
+      case 'blockquote': return `<blockquote>${blocks(t.tokens)}</blockquote>`;
+      case 'table': return '<table><tr>' + t.header.map(c => `<th>${inline(c.text)}</th>`).join('') + '</tr>' +
+        t.rows.map(r => '<tr>' + r.map(c => `<td>${inline(c.text)}</td>`).join('') + '</tr>').join('') + '</table>';
+      case 'hr': return '<hr>';
+      case 'space': return '';
+      case 'html': return `<p>${esc(t.text)}</p>`;  // raw HTML in an answer is shown as text, never run
+      default: return t.raw?.trim() ? `<p>${inline(t.raw)}</p>` : '';
+    }
+  }).join('');
+}
+function md(src) {
+  const lines = String(src).split('\n');
+  let html = '', i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*```/.test(l)) {
+      const lang = l.trim().slice(3).trim(), buf = [];
+      i++;
+      while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]);
+      i++;
+      const long = buf.length > 25, web = /^html?$/i.test(lang || '');  // long blocks fold; HTML can be previewed
+      html += `<pre${long ? ' class="long"' : ''}><div class="lang"><span>${esc(lang || 'code')}</span>` +
+        (web ? '<button data-act="preview">Preview</button>' : '') + '<button data-act="code">Copy</button></div>' +
+        `<code>${esc(buf.join('\n'))}</code>${long ? `<button class="more" data-act="more">Show all ${buf.length} lines</button>` : ''}</pre>`;
+    } else if (/^#{1,6} /.test(l)) {
+      const n = l.match(/^#+/)[0].length;
+      html += `<h${n}>${inline(l.slice(n + 1))}</h${n}>`; i++;
+    } else if (/^(-{3,}|\*{3,})\s*$/.test(l)) { html += '<hr>'; i++; }
+    else if (/^\s*\|/.test(l)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+      html += '<table>' + rows.filter(r => !/^\|[\s:|-]+$/.test(r.trim())).map((r, k) =>
+        '<tr>' + cells(r).map(c => k ? `<td>${inline(c)}</td>` : `<th>${inline(c)}</th>`).join('') + '</tr>').join('') + '</table>';
+    } else if (/^> ?/.test(l)) {
+      const buf = [];
+      while (i < lines.length && /^> ?/.test(lines[i])) buf.push(lines[i++].replace(/^> ?/, ''));
+      html += `<blockquote>${md(buf.join('\n'))}</blockquote>`;
+    } else if (ITEM.test(l)) {
+      const buf = [];
+      while (i < lines.length && (ITEM.test(lines[i]) || /^\s{2,}\S/.test(lines[i]))) buf.push(lines[i++]);
+      html += list(buf);
+    } else if (!l.trim()) i++;
+    else {
+      const buf = [];
+      while (i < lines.length && lines[i].trim() && !/^(\s*```|#{1,6} |> |\|)/.test(lines[i]) && !ITEM.test(lines[i])) buf.push(lines[i++]);
+      html += `<p>${buf.map(inline).join('<br>')}</p>`;
+    }
+  }
+  return html;
+}
+
+// ---------- chat pane ----------
+const scroller = $('msgs');
+function scrollDown(force, el) {
+  if (el && !scroller.contains(el)) return;  // another pane's event: leave the chat on screen alone
+  if (force || scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140) scroller.scrollTop = scroller.scrollHeight;
+}
+const myChats = () => chats[prov] || [];
+let lastAcct = {};
+try { lastAcct = JSON.parse(localStorage.getItem('fhLastAcct') || '{}') || {}; } catch {}
+function renderProvs() {
+  const signingIn = status.state === 'signing_in';
+  const cards = Object.entries(names).map(([k, n]) => {
+    const a = (status.accounts || {})[k];
+    const lazy = (status.lazy || []).includes(k);
+    const waiting = a == null && !lazy && !['ready', 'error', 'offline'].includes(status.state);
+    let [color, label] = a ? ['var(--green)', 'Signed in'] : a === false ? ['var(--amber)', (status.walled || []).includes(k) ? 'Sign in to use' : 'Signed out']
+      : lazy ? ['var(--muted)', 'Opens when you use it']
+      : ['var(--muted)', waiting ? '<i class="skl" style="width:74px" title="Connecting..."></i>' : 'Unavailable'];
+    if (a != null) lastAcct[k] = a;
+    const why = (status.broken || {})[k];  // signed in, but its last send or reply failed
+    if (a && why) [color, label] = ['var(--amber)', 'Not working'];
+    const left = ((status.cooldown || {})[k] || 0) - Date.now() / 1000;  // usage limit: prompts wait for this
+    if (left > 0) [color, label] = ['var(--orange)', `<span style="color:var(--orange)">Cooling down · ${clock(left)}</span>`];
+    const sentHour = (status.sent_hour || {})[k] || 0;  // each tool round is a message on the account
+    if (a && sentHour) label += ` · ${sentHour}/h`;
+    // actions only where they are needed: Sign in on a signed-out card, the rest on the chosen provider's card
+    const open = a != null && !signingIn && k === prov
+      ? '<button type="button" class="pact" data-pact="show" title="Show the site in a window, e.g. to answer an age check or captcha">Open</button>' : '';
+    const clear = '<button type="button" class="pact" data-pact="clear" title="The limit is over: send prompts again now">Clear</button>';
+    const skip = '<button type="button" class="pact" data-pact="clear" title="End this cooldown now: the next message sends at once">Skip cooldown</button>';
+    const act = (a === false && left > 0 ? skip : left > 0 ? clear : open) + (a && k === prov ? '<button type="button" class="pact quiet" data-pact="signout" title="Forget this login">Sign out</button>'
+      : a === false && !signingIn ? '<button type="button" class="pact in" data-pact="signin">Sign in</button>' : '');
+    const was = lastAcct[k];  // still connecting: hold the room its buttons took last time
+    const ghost = waiting && (was === false || (was != null && k === prov))
+      ? '<span class="pacts"><i class="skl b"></i><i class="skl b"></i></span>' : '';
+    return `<div class="pcard${k === prov ? ' on' : ''}" data-prov="${k}" role="button" tabindex="0">
+      <span class="mono m-${k}">${n.slice(0, 2)}</span>
+      <span class="pinfo"><b>${n}</b><small title="${esc(why || (a == null && !lazy && status.state === 'ready' ? "Fountainhead can't use this site yet" : lazy ? 'Its browser opens on its first task' : ''))}"><i class="dot" style="background:${color}"></i>${label}</small></span>${act ? `<span class="pacts">${act}</span>` : ghost}</div>`;
+  });
+  try { localStorage.setItem('fhLastAcct', JSON.stringify(lastAcct)); } catch {}
+  const box = $('provs'), old = [...box.children], keys = Object.keys(names);
+  smoothly(box, () => {
+    if (old.length !== cards.length || old.some((c, i) => c.dataset.prov !== keys[i])) { box.innerHTML = cards.join(''); return; }
+    const tmp = document.createElement('div');
+    cards.forEach((html, i) => {  // only a card that changed is redrawn, and only its changed parts move in
+      if (old[i]._html === html) return;
+      tmp.innerHTML = html;
+      old[i].className = tmp.firstElementChild.className;
+      old[i].innerHTML = tmp.firstElementChild.innerHTML;
+    });
+  });
+  [...box.children].forEach((c, i) => c._html = cards[i]);
+  $('input').placeholder = toolsOn ? `Give ${names[prov]} a task` : `Message ${names[prov]}`;
+  $('chatsLabel').textContent = `${names[prov]} chats`;
+  renderModels();
+  renderToolbar();
+}
+const clock = s => {
+  s = Math.ceil(s);
+  const two = n => String(n).padStart(2, '0');
+  return s >= 3600 ? `${(s / 3600) | 0}:${two(((s % 3600) / 60) | 0)}:${two(s % 60)}` : `${(s / 60) | 0}:${two(s % 60)}`;
+};
+let models = {};
+function loadModels() {
+  return fetch('/api/models').then(r => {
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  }).then(m => { models = m; renderModels(); })
+    .catch(e => {
+      models[prov] = {...models[prov], error: e.message || 'Could not load models'};
+      renderModels();
+    });
+}
+function renderModels() {
+  const m = models[prov], sel = $('model'), error = $('modelError'), keep = sel.value;
+  sel.hidden = !(m && m.models && m.models.length);
+  if (sel.hidden) sel.innerHTML = '';
+  else {
+    sel.innerHTML = `<option value="">Model: ${esc(m.current || 'site default')}</option>` +
+      m.models.map(x => `<option value="${esc(x.name)}" title="${esc(x.note)}">${esc(x.name)}${x.note ? ' - ' + esc(x.note) : ''}</option>`).join('');
+    sel.value = m.models.some(x => x.name === keep) ? keep : '';
+  }
+  error.hidden = !(m && m.error);
+  error.replaceChildren();
+  if (m && m.error) {
+    const why = String(m.error);  // says what is unavailable: the model list for this provider
+    error.append(document.createTextNode((/^Model list unavailable/i.test(why) ? why : `Model list unavailable for ${names[prov]}: ${why}`) + ' '));
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Try again';
+    retry.addEventListener('click', () => {
+      retry.disabled = true;
+      retry.textContent = 'Retrying...';
+      loadModels();
+    });
+    error.append(retry);
+  }
+}
+function hero() {
+  let toolsShown = true;
+  try { toolsShown = toolsOn; } catch {}  // the first draw runs before toolsOn is declared (TDZ)
+  $('col').innerHTML = `<div class="hero"><img src="/logo.png" alt=""><h2>What should we ask ${esc(names[prov])}?</h2>
+    <div>${toolsShown ? 'Type below. Tools are on: name a folder or file on this PC in your message and it works there.'
+      : 'Type below. Tools are off: turn them on (the wrench) to let it work with files on this PC.'}</div></div>`;  // the API lives in the Guide
+}
+function cleanProtocol(src) {
+  return String(src)  // a done block is the final answer: keep its text, drop the wrapper
+    .replace(new RegExp('^\\s*`{3}done\\b[^\\n]*\\n([\\s\\S]*?)\\n\\s*`{3}\\s*$', 'gm'), '$1')
+    .replace(new RegExp('^\\s*`{3}tool[^\\n]*\\n\\s*done\\s*\\n<<<CONTENT\\s*\\n([\\s\\S]*?)\\n?\\s*CONTENT>>>\\s*\\n\\s*`{3}\\s*$', 'gm'), '$1')
+    .replace(new RegExp('^\\s*`{3}tool\\b[^\\n]*\\n[\\s\\S]*?^\\s*`{3}\\s*$', 'gm'), '')
+    .replace(/^\[TOOL RESULT[^\n]*\].*(?:\n|$)/gm, '')
+    .replace(/\(>!!!!> fountainhead device=[\s\S]*?<!!!!<\)/g, '')
+    .trim();
+}
+function setBody(d, text, error, live) {  // live: a reply arriving now types out; old ones show at once
+  const b = d.querySelector('.body');
+  if (b._typing) { clearInterval(b._typing); b._typing = null; }
+  if (!live) b._goal = b._shown = undefined;
+  if (!d.classList.contains('user') && typeof text === 'string') text = cleanProtocol(text);
+  d._text = text;
+  d.classList.toggle('error', !!error);
+  d.classList.toggle('limit', !d.classList.contains('user') && LIMIT_NOTE.test(text || ''));
+  if (error || d.classList.contains('user')) b.textContent = text;
+  else if (text == null) b.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+  else if (/^Unfinished: /.test(text)) b.innerHTML = appNote(text);  // Fountainhead wrote it: shown at once, not typed out
+  else if (live) typeOut(b, text);
+  else { b.innerHTML = mdx(text); renderMath(b); }
+}
+// 11-28 (the user's ask): the app's own notes look different from the AI's words
+const LIMIT_NOTE = /^\S.* is (?:rate limited\. Resuming at|at its usage limit)/;  // say_held, limit_error (fountainhead.py)
+function appNote(text) {  // unfinished() (fountainhead.py): its frame purple; the AI's last words stay plain
+  const i = text.indexOf('\n\nIts last words: ');
+  const head = i < 0 ? text : text.slice(0, i), last = i < 0 ? '' : text.slice(i + 18);
+  return `<div class="appnote">${mdx(head)}</div>` + (last ? `<div class="appnote">Its last words:</div>${mdx(last)}` : '');
+}
+function addMsg(role, text, meta) {
+  $('col').querySelector('.hero')?.remove();
+  const d = document.createElement('div');
+  d.className = 'msg ' + role;
+  d.innerHTML = (meta ? `<div class="meta">${esc(meta)}</div>` : '') + '<div class="body"></div>' +
+    (role === 'assistant' ? '<div class="actions"><button data-act="copy">Copy</button></div>' : '') +
+    (role === 'assistant' && text === null ? '<div class="stopbar"><button data-act="stop">Stop</button><span class="timer"></span></div>' : '');
+  d._t0 = Date.now();
+  setBody(d, text);
+  $('col').append(d);
+  return d;
+}
+function updateTitle() {
+  $('title').textContent = view === 'tel' ? 'Settings' : view === 'guide' ? 'Guide' : view === 'running' ? 'Running' : active ? ((myChats().find(c => c.id === active) || {}).title || 'Chat') : `New ${names[prov]} chat`;
+}
+let pendingNew = null;  // {prov, title}: a new chat being made, shown until the site's list has it
+// per chat: 'working' | 'ask' | 'failed' | 'done', like OpenHands' conversation list; jobChat: job id -> chat id
+const chatState = new Map(), jobChat = new Map();
+const DOTS = {working: 'Working', ask: 'Needs your OK', failed: 'Failed', done: 'Finished'};
+function markChat(id, state) {
+  const c = jobChat.get(id);
+  if (!c) return;
+  if (!state || ((state === 'done' || state === 'failed') && c === active)) chatState.delete(c);  // seen: nothing to flag
+  else chatState.set(c, state);
+  renderChats();
+}
+function renderChats() {
+  const q = $('search').value.trim().toLowerCase();
+  const seen = new Set();
+  const unique = myChats().filter(c => {
+    const key = c.id || c.url;
+    if (key != null && key !== '') {
+      const normalized = String(key);
+      if (seen.has(normalized)) return false;
+      seen.add(normalized);
+    }
+    return true;
+  });
+  const list = unique.filter(c => `${c.project || ''} ${c.title}`.toLowerCase().includes(q) || (q && searchHits.has(c.id)));
+  if (pendingNew && active && myChats().some(c => c.id === active)) pendingNew = null;  // the site lists it now
+  const listed = new Set(list.map(c => c.id));
+  const pend = (pendingNew && pendingNew.prov === prov
+    ? `<button class="chat on pending" title="Starting this chat on ${esc(names[prov])}...">${esc(pendingNew.title)}</button>` : '') +
+    drafts.map((d, i) => d.prov === prov && !(d.chat && listed.has(d.chat))
+      ? `<button class="chat pending" data-draft="${i}" title="Being made on ${esc(names[prov])}">${esc(d.title)}</button>` : '').join('');
+  const loading = !list.length && !pend && !q && status.accounts?.[prov] == null && !(status.lazy || []).includes(prov)
+    && !['ready', 'error', 'offline'].includes(status.state);
+  smoothly($('chats'), () => $('chats').innerHTML = loading
+    ? '<div class="skrow"></div><div class="skrow" style="width:80%"></div><div class="skrow" style="width:90%"></div>'
+    : list.length || pend
+    ? pend + list.map(c => `<button class="chat${c.id === active && !pend ? ' on' : ''}" data-id="${esc(c.id)}" title="${esc(c.project ? `${c.project} / ${c.title}` : c.title)}">${chatState.has(c.id) ? `<i class="cdot ${chatState.get(c.id)}" title="${DOTS[chatState.get(c.id)]}"></i>` : ''}${c.project ? `<small>${esc(c.project)}</small>` : ''}${esc(c.title)}</button>`).join('')
+    : `<div class="empty-list">${q ? 'No matches' : status.accounts[prov] ? 'No chats yet' : status.accounts[prov] == null && (status.lazy || []).includes(prov) ? `${names[prov]}'s chats show after your first message` : `Sign in to ${names[prov]} to see your chats`}</div>`);
+}
+// a new chat you leave before the site has listed it is kept here, live, and stays in the chat list
+const drafts = [];  // {prov, title, pane, nodes, newFolder, toolsOn, chat}
+let lastCached = null;
+const liveByChat = new Map();  // chat id -> its message nodes still being answered when you switched away
+const toolsByChat = new Map();  // chat id -> tools on, so going back to a tools chat keeps its tools and folder
+function saveDraft() {
+  if (active || !pendingNew || !$('col').querySelector('.msg')) return;
+  drafts.push({prov: pendingNew.prov, title: pendingNew.title, pane, nodes: [...$('col').children],
+               newFolder, toolsOn, chat: null});
+}
+function restoreDraft(d) {
+  drafts.splice(drafts.indexOf(d), 1);
+  switchPane(d.chat);
+  pane = d.pane;  // its replies are still arriving for this pane
+  $('col').replaceChildren(...d.nodes);
+  if (!d.chat) { pendingNew = {prov: d.prov, title: d.title}; newFolder = d.newFolder; }
+  toolsOn = d.toolsOn; $('tools').setAttribute('aria-pressed', String(toolsOn));
+  renderChats(); updateTitle(); loadFolder();
+  scrollDown(true);
+}
+function switchPane(id) {
+  saveDraft();
+  $('col').setAttribute('aria-busy', 'false');
+  if (active) {
+    toolsByChat.set(active, toolsOn);
+    const busy = [...$('col').querySelectorAll('.msg.assistant')].filter(m => m.querySelector('.stopbar'));
+    if (busy.length) liveByChat.set(active, busy.flatMap(m => [m.previousElementSibling, m].filter(Boolean)));  // kept live for when you come back
+  }
+  pane++;
+  pendingNew = null;
+  newSettings = {};
+  if (firstAnswer) { firstAnswer.resolve(); firstAnswer = null; }
+  active = id;
+  toolsOn = id ? !!toolsByChat.get(id) : true; $('tools').setAttribute('aria-pressed', String(toolsOn));  // each chat keeps its own; a new one starts on
+  if (chatState.get(id) === 'done' || chatState.get(id) === 'failed') chatState.delete(id);  // opened: seen
+  showView('chat');
+  renderChats();
+  updateTitle();
+  newFolder = ''; newExtra = [];
+  loadFolder();  // this chat's own workspace
+}
+function newChat() { switchPane(null); hero(); $('input').focus(); }
+function openChat(id) {
+  switchPane(id);
+  $('col').innerHTML = '<div class="hero"><div class="typing"><i></i><i></i><i></i></div></div>';
+  $('col').setAttribute('aria-busy', 'true');  // until its messages arrive (the transcript event)
+  post('/api/open', {chat: id, provider: prov}).then(r => { if (r.error) { $('col').setAttribute('aria-busy', 'false'); toast(r.error); } });
+}
+async function send() {
+  const ta = $('input'), prompt = ta.value.trim();
+  cachedFor = null;  // what you send now stays, whatever the fresh read says
+  try { localStorage.removeItem('fh-draft'); } catch {}
+  if (!prompt) return;
+  const files = attached.splice(0);
+  ta.value = ''; autosize(); renderFiles();
+  const myPane = pane;
+  const u = addMsg('user', prompt);
+  if (files.length) u.insertAdjacentHTML('afterbegin', `<div class="files">${files.map(f => chip(f)).join('')}</div>`);
+  const a = addMsg('assistant', null, names[prov]);
+  scrollDown(true);
+  const ownsFirstAnswer = !active && !firstAnswer;
+  if (!active) {  // a new chat gets its id with the first answer; later messages wait for it
+    if (firstAnswer) await firstAnswer.promise;
+    else { let res; firstAnswer = {promise: new Promise(r => res = r)}; firstAnswer.resolve = res; }
+  }
+  if (!active && !pendingNew) { pendingNew = {prov, title: prompt.slice(0, 60)}; renderChats(); }
+  const body = {prompt, chat: active || 'new', provider: prov, ...(active ? {} : newSettings)};
+  if ($('model').value) body.model = $('model').value;
+  if (toolsOn) { body.agent = true; if (!active && newFolder) body.workspace = newFolder; if (!active && newExtra.length) body.folders = newExtra; }
+  if (files.length) {
+    try {
+      body.files = await Promise.all(files.map(async f => ({name: f.name, data: await base64(f)})));
+    } catch {
+      ta.value = ta.value.trim() ? `${prompt}\n${ta.value}` : prompt;
+      attached.unshift(...files);
+      u.remove(); a.remove();
+      if (!$('col').querySelector('.msg')) hero();
+      autosize(); renderFiles();
+      toast('Could not read an attached file. Your message and attachments have been restored; try sending again.');
+      if (ownsFirstAnswer && firstAnswer) {
+        firstAnswer.resolve();
+        firstAnswer = null;
+        pendingNew = null;
+        renderChats();
+      }
+      return;
+    }
+  }
+  const r = await post('/api/ask', body);
+  if (r.pages) u.querySelector('.files')?.insertAdjacentHTML('beforeend',
+    `<span class="fchip"><span>sent as text · ${r.pages} page${r.pages > 1 ? 's' : ''}</span></span>`);
+  if (r.id) {
+    reqs.set(r.id, {el: a, mine: true, pane: myPane});
+    if (a.dataset.cancel) post('/api/cancel', {id: r.id});  // Stop was pressed while it was still being sent
+    if (early.has(r.id)) { es.dispatchEvent(new MessageEvent('job_state', {data: JSON.stringify(early.get(r.id))})); early.delete(r.id); }
+  }
+  else {
+    a.querySelector('.stopbar')?.remove();  // nothing is running: no Stop, no timer
+    setBody(a, `Could not send: ${r.error || 'Fountainhead did not accept the message.'}`, true);
+    if (ownsFirstAnswer && firstAnswer) {  // a new chat's first message failed: the next one must not wait for it forever
+      firstAnswer.resolve(); firstAnswer = null; pendingNew = null; renderChats();
+    }
+  }
+}
+
+// ---------- status ----------
+function setServerDown(down) {
+  document.body.classList.toggle('server-down', down);
+  $('bar').hidden = true;
+  $('box').querySelectorAll('button, input, textarea, select').forEach(el => {
+    if (down) {
+      if (el.dataset.serverDownDisabled === undefined) el.dataset.serverDownDisabled = String(el.disabled);
+      el.disabled = true;
+    } else if (el.dataset.serverDownDisabled !== undefined) {
+      el.disabled = el.dataset.serverDownDisabled === 'true';
+      delete el.dataset.serverDownDisabled;
+    }
+  });
+  const running = document.querySelector('nav button[data-view="running"]');
+  if (running) running.disabled = down;
+  $('provs').querySelectorAll('.pcard').forEach(card => {
+    card.setAttribute('aria-disabled', String(down));
+    card.tabIndex = down ? -1 : 0;
+  });
+}
+function applyStatus(s) {
+  setServerDown(false);
+  status = s;
+  const signed = (s.accounts || {})[prov];
+  const asleep = signed == null && (s.lazy || []).includes(prov);  // not opened yet: it opens on the first message, not broken
+  current = (s.current || {})[prov];
+  const states = {
+    starting: ['var(--accent)', 'Starting the browser...'], downloading: ['var(--accent)', 'Downloading browser'],
+    ready: [signed ? 'var(--green)' : signed === false ? 'var(--amber)' : asleep ? 'var(--muted)' : 'var(--red)',
+      signed ? 'Ready' : signed === false ? 'Ready · signed out' : asleep ? `Ready · ${names[prov]} opens on your first message` : `${names[prov]} unavailable`],
+    signing_in: ['var(--amber)', 'Waiting for sign-in'], offline: ['var(--red)', 'Offline'], error: ['var(--red)', 'Error'],
+  };
+  const [color, label] = states[s.state] || ['var(--muted)', s.state];
+  $('stDot').style.background = color;
+  if (s.state === 'starting') $('stText').innerHTML = '<i class="skl" style="width:96px" title="Starting..."></i>';
+  else $('stText').textContent = label + (s.state === 'downloading' && s.progress != null ? ` ${s.progress}%` : '');
+  if (s.state === 'ready' && typeof jobs !== 'undefined' && jobs.length) {  // replies working: say so
+    $('stDot').style.background = 'var(--accent)'; $('stText').textContent = `Working · ${jobs.length}`;
+  }
+  $('banner').classList.toggle('show', s.state !== 'ready' && !!s.detail);
+  $('bannerText').textContent = s.detail || '';
+  $('bar').hidden = s.state !== 'downloading';
+  $('bar').firstElementChild.style.width = (s.progress || 0) + '%';
+  $('retry').hidden = !['offline', 'error'].includes(s.state);
+  applyTextOnly();
+  if (view === 'tel') refreshTel();
+  renderProvs();
+  renderChats();
+}
+// in-app dialogs instead of the browser's confirm()/prompt() ("127.0.0.1:51712 says"): resolve true/false, or the text
+function ask(title, text, ok = 'OK', danger = false) { return dialogBox(title, text, ok, danger, null); }
+function askText(title, value) { return dialogBox(title, '', 'Save', false, value); }
+function dialogBox(title, text, ok, danger, value) {
+  const d = $('fhDialog');
+  d.querySelector('h3').textContent = title;
+  d.querySelector('p').textContent = text; d.querySelector('p').hidden = !text;
+  const input = d.querySelector('input'); input.hidden = value === null; input.value = value ?? '';
+  const yes = d.querySelector('[data-dlg="yes"]'), no = d.querySelector('[data-dlg="no"]');
+  yes.textContent = ok; yes.classList.toggle('danger', danger);
+  return new Promise(res => {
+    const done = v => { d.close(); yes.onclick = no.onclick = d.oncancel = input.onkeydown = null; res(v); };
+    yes.onclick = () => done(value === null ? true : input.value.trim() || null);
+    no.onclick = () => done(value === null ? false : null);
+    d.oncancel = e => { e.preventDefault(); no.onclick(); };
+    input.onkeydown = e => { if (e.key === 'Enter') yes.onclick(); };
+    d.showModal(); (value === null ? yes : input).focus(); if (value !== null) input.select();
+  });
+}
+function toast(text) {
+  const t = $('toast');
+  t.textContent = text; t.classList.remove('leaving'); t.style.display = 'block';
+  clearTimeout(toast.timer); clearTimeout(toast.gone);
+  toast.timer = setTimeout(() => {  // slides away instead of vanishing
+    t.classList.add('leaving');
+    toast.gone = setTimeout(() => { t.style.display = 'none'; t.classList.remove('leaving'); }, 260);
+  }, 4000);
+}
+
+// ---------- telemetry ----------
+const dur = s => s == null ? '–' : s < 60 ? `${s | 0}s` : s < 3600 ? `${(s / 60) | 0}m ${(s % 60) | 0}s` : `${(s / 3600) | 0}h ${((s % 3600) / 60) | 0}m`;
+const secs = ms => ms == null ? '–' : (ms / 1000).toFixed(1) + 's';
+const mins = ms => ms < 60000 ? (ms / 1000).toFixed(0) + 's' : Math.floor(ms / 60000) + 'm ' + String(Math.floor(ms / 1000) % 60).padStart(2, '0') + 's';
+function tickAgo() {  // "Working 2m 05s" on pending messages; "sent 3 min ago" on finished ones
+  const now = Date.now();
+  document.querySelectorAll('.stopbar .timer').forEach(t => { t.textContent = t.dataset.wait || 'Working ' + mins(now - t.closest('.msg')._t0); });
+  document.querySelectorAll('.ago').forEach(a => {
+    const m = Math.floor((now - +a.dataset.t) / 60000);
+    if (a.closest('.msg.error')) { a.textContent = 'failed'; return; }
+    a.textContent = m < 1 ? 'sent just now' : m < 60 ? `sent ${m} min ago` : m < 1440 ? `sent ${Math.floor(m / 60)} h ago` : `sent ${Math.floor(m / 1440)} d ago`;
+  });
+}
+setInterval(tickAgo, 1000);
+const chatTitle = (id, k = prov) => id ? (((chats[k] || []).find(c => c.id === id) || {}).title || id.slice(0, 8) + '…') : 'New chat';
+function logLine(e) {
+  const d = document.createElement('div');
+  d.className = e.level;
+  d.innerHTML = `<span class="t">${new Date(e.t * 1000).toLocaleTimeString()}</span>${esc(e.msg)}`;
+  const box = $('log'), stick = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+  box.append(d);
+  while (box.childElementCount > 400) box.firstElementChild.remove();
+  if (stick) box.scrollTop = box.scrollHeight;
+}
+let personalizeChatGPTBusy = false;
+let personalizeChatGPTMessage = '';
+async function refreshTel() {
+  if (view !== 'tel' || ['pageChars', 'workspace', 'agentSteps', 'maxTabs', 'copyNew'].includes(document.activeElement?.id)
+      || document.activeElement?.closest?.('#grid details, #grid select') || $('grid')?.matches(':hover')) return;  // don't redraw under the cursor
+  const t = await fetch('/api/telemetry').then(r => r.json()).catch(() => null);
+  if (!t) return;
+  ports = t.ports;
+  if (!$('log').childElementCount) t.log.forEach(logLine);
+  const stat = (v, l) => `<div class="stat"><b>${esc(v)}</b><span>${l}</span></div>`;
+  const checks = Object.entries(t.health).map(([k, h]) => {
+    const c = h.ok === true ? ['ok', '✓'] : h.ok === false ? ['bad', '✕'] : ['warn', '!'];
+    return `<div class="check ${c[0]}"><span class="ic">${c[1]}</span><div>${esc(k)}<small>${esc(h.detail)}</small></div></div>`;
+  }).join('') || '<div class="empty-list">Checks run when ChatGPT opens</div>';
+  const tabs = t.tabs.map(x => `<div><span>${esc(names[x.provider])} · ${esc(chatTitle(x.chat, x.provider))}</span>
+    <span>${x.busy ? 'answering' : 'idle ' + dur(x.idle_s)}${x.waiting ? ` · ${x.waiting} waiting` : ''}</span></div>`).join('')
+    || '<div><span>No tabs open</span><span></span></div>';
+  const host = 'http://127.0.0.1';
+  const eps = [['POST', `${host}:${t.ports.in}/ask`, '{"prompt", "provider", "chat"} with header X-Fountainhead-Token: the text of %USERPROFILE%\.fountainhead\token'], ['GET', `${host}:${t.ports.out}/responses?since=0`],
+    ['GET', `${host}:${t.ports.out}/stream`], ['GET', `${host}:${t.ports.out}/chats?provider=${prov}`]];
+  const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : '-';
+  const rel = Object.entries(t.reliability || {}).map(([k, r]) => `<div><span><b>${esc(names[k])}</b> · last ${r.jobs} tool tasks:
+    ${pct(r.edited, r.jobs)} made changes, ${pct(r.failed, r.jobs)} failed${r.step_s ? `, ${r.step_s}s per step` : ''}
+    ${r.reasons.length ? `<small>Most common problems: ${r.reasons.map(([m, n]) => `${esc(m)} (${n})`).join('; ')}</small>` : ''}</span></div>`).join('')
+    || '<div><span>No tool tasks yet.</span></div>';
+  $('grid').innerHTML = `
+    <div class="card" id="copies"><h3>Fountainhead copies</h3><div id="copyList">${copiesHtml || '<div class="skrow"></div><div class="skrow" style="width:85%"></div>'}</div>
+      <div class="copy-new"><input class="search" id="copyNew" placeholder="Name for a new copy, e.g. Work" maxlength="30">
+      <button class="btn" id="copyStart">Start</button></div>
+      <small style="display:block;margin-top:6px;color:var(--muted)">Each copy has its own sign-ins (another account), its own ports, and runs in parallel.</small></div>
+   <div class="card" id="personalizeCard"><h3>Personalize ChatGPT</h3>
+      <p>Put Fountainhead's setup into ChatGPT's custom instructions once, so messages don't have to carry it.</p>
+      <button class="btn" id="personalizeChatGPT" type="button" ${personalizeChatGPTBusy ? 'disabled' : ''}>${personalizeChatGPTBusy ? 'Personalizing…' : 'Personalize ChatGPT'}</button>
+      <p id="personalizeStatus" role="status" aria-live="polite" style="margin:8px 0 0;min-height:18px">${esc(personalizeChatGPTMessage || (personalizeChatGPTBusy ? 'Putting the setup into ChatGPT…' : ''))}</p>
+   </div>
+   <div class="card"><h3>History</h3>
+      <p>Finished messages and the pictures from replies are kept 90 days.</p>
+      <button class="btn ghost" id="clearHistory" type="button">Clear history</button>
+   </div>
+   <div class="card"><h3>How well each AI does tool tasks</h3><div class="rows rel">${rel}</div></div>
+    <div class="card"><h3>Safety</h3><div class="switch">
+      <p><b>Send files as text · default</b>For chats that haven't set their own (Files in the bar under a chat's title). ${t.text_only
+        ? 'On: nothing is ever uploaded as a file. Attached files are peeled into text and sent as numbered pages ("Page 1 of 3"), so no chat starts a file-upload cooldown.'
+        : 'Off: attached files upload as real files. Sending files can start a cooldown on that chat, especially on ChatGPT.'}</p>
+      <button class="toggle" id="textOnly" role="switch" aria-checked="${!!t.text_only}" title="Send files as text"></button></div>
+      <div class="switch" style="margin-top:14px"><p><b>Longest message</b>Page size: the most characters of one tool result or one page of an attached file. Longer tool results are cut, longer files go in pages. The site's own message limit is separate and fixed.</p>
+      <input class="search" id="pageChars" type="number" min="1000" max="500000" step="1000" value="${t.page_chars}" style="width:110px"></div>
+      <div class="switch" style="margin-top:14px"><p><b>Chats at once per AI</b>Each runs in its own hidden tab of this copy's browser, about 200-400 MB of memory each: many workers without a copy each. One account answering many chats at once may hit the site's limits sooner.</p>
+      <input class="search" id="maxTabs" type="number" min="1" max="50" value="${t.max_tabs}" style="width:80px"></div></div>
+    <div class="card"><h3>Agent tools</h3>
+      <div class="switch"><p><b>Default folder on ${esc(t.device || 'this computer')}</b>For chats without their own folder (right-click a chat to give it one). Each computer keeps its own folders. Turn tools on with Tools in the bar under the chat's title.</p></div>
+      <input class="search" id="workspace" placeholder="C:\\Users\\you\\project" value="${esc(t.workspace)}" style="width:100%;margin-top:8px">
+      <div class="switch" style="margin-top:14px"><p><b>Ask before changes · default</b>${t.agent_ask
+        ? 'On: writes, edits, commands and custom tools wait for your Allow.' : 'Off: the AI runs them without asking. Only for workspaces you can afford to lose.'}</p>
+        <button class="toggle" id="agentAsk" role="switch" aria-checked="${!!t.agent_ask}" title="Ask before changes"></button></div>
+      <div class="switch" style="margin-top:14px"><p><b>Most tool steps per task · default</b></p>
+        <input class="search" id="agentSteps" type="number" min="1" max="200" value="${t.agent_steps}" style="width:80px"></div>
+      <div style="margin-top:12px">${Object.entries(customTools).map(([n, x]) => `<div class="tool-row"><div><b>${esc(n)}</b> ${esc(x.description)}
+        <small title="${esc(x.command)}">${esc(x.command)}</small></div><button class="pact" data-deltool="${esc(n)}">Delete</button></div>`).join('')
+        || '<div class="empty-list" style="padding:0">No custom tools yet. Agents make them with make_tool.</div>'}</div></div>
+    <div class="card"><h3>Status</h3><div class="rows">
+      <div><span>State</span><span title="${esc(t.detail)}">${esc(t.state)}${t.detail ? ' · ' + esc(t.detail) : ''}</span></div>
+      ${Object.entries(names).map(([k, n]) => `<div><span>${n}</span><span>${t.accounts[k] ? 'signed in' : t.accounts[k] === false ? 'signed out' : (t.asleep || []).includes(k) ? 'opens on its first job' : 'unavailable'}${(t.cooldown || {})[k] ? ' · cooling down ' + clock(t.cooldown[k] - Date.now() / 1000) : ''}${t.current[k] ? ' · ' + esc(chatTitle(t.current[k], k)) : ''}</span></div>`).join('')}
+      <div><span>Uptime</span><span>${dur(t.uptime)}</span></div>
+      <div><span>Version</span><span>${esc(t.version)} · Chromium ${esc(t.browser || '–')}</span></div>
+      <div><span>Last error</span><span title="${esc(t.last_error || '')}">${esc(t.last_error || 'None')}</span></div></div></div>
+    <h2 class="devhead">Details for developers</h2>
+    <div class="card"><h3>Traffic</h3><div class="stats">
+      ${stat(t.received, 'Prompts')}${stat(t.answered, 'Answered')}${stat(t.errors, 'Errors')}
+      ${stat(t.queue, 'Queued')}${stat(`${t.inflight}/${t.parallel}`, 'In flight')}
+      ${stat(secs(t.latency_avg), `Avg · p95 ${secs(t.latency_p95)}`)}</div></div>
+    <div class="card"><h3>Health checks</h3>${checks}</div>
+    <div class="card"><h3>Browser tabs</h3><div class="rows">${tabs}</div></div>
+    <div class="card"><h3>Endpoints</h3>${eps.map(([m, u, body]) =>
+      `<div class="ep"><b>${m}</b><span title="${esc(body || '')}">${esc(u)}${body ? ' ' + esc(body) : ''}</span><button data-copy="${esc(u)}">Copy</button></div>`).join('')}</div>
+    <div class="card"><h3>Storage</h3><div class="rows">
+      <div><span>Saved answers</span><span>${t.history}</span></div>
+      <div><span>Data folder</span><span title="${esc(t.paths.data)}">${esc(t.paths.data)}</span></div>
+      <div><span>History</span><span title="${esc(t.paths.history)}">${esc(t.paths.history)}</span></div>
+      <div><span>Log file</span><span title="${esc(t.paths.log)}">${esc(t.paths.log)}</span></div></div></div>`;
+  renderCopies();
+}
+function showView(v) {
+  view = v;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  $('chatView').style.display = v === 'chat' ? '' : 'none';
+  $('tel').classList.toggle('show', v === 'tel');
+  $('guide').classList.toggle('show', v === 'guide');
+  $('running').classList.toggle('show', v === 'running');
+  if (v === 'running') refreshJobs();
+  updateTitle();
+  refreshTel();
+}
+
+$('sideClose').onclick = () => document.body.classList.remove('side');
+$('sideBtn').onclick = e => { e.stopPropagation(); document.body.classList.toggle('side'); };
+document.addEventListener('click', e => {  // narrow window: picking a chat, or clicking outside, closes the drawer
+  if (document.body.classList.contains('side') && (!e.target.closest('aside') || e.target.closest('.chat, [data-chat]')))
+    document.body.classList.remove('side');
+});
+
+scroller.addEventListener('scroll', () => {  // a way back down when scrolled up during a long reply
+  $('toBottom').hidden = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 300;
+});
+$('toBottom').onclick = () => scroller.scrollTo({top: scroller.scrollHeight, behavior: 'smooth'});
+
+// ---------- Running: every job in progress, in every chat (like lobe-chat's background activity) ----------
+let jobs = [];
+async function refreshJobs() {
+  jobs = await fetch('/api/jobs').then(r => r.json()).catch(() => []);
+  jobs = jobs.filter(j => j.state !== 'joined');  // a message passed into a running task is part of that task
+  $('runCount').hidden = !jobs.length; $('runCount').textContent = jobs.length;
+  if (status.state === 'ready') {  // the header says what is happening, not "Ready" while replies are working
+    applyStatus(status);
+  }
+  renderRunning();
+}
+const STATE_WORDS = {running: 'Working', queued: 'Waiting its turn', joined: 'Joined the task'};
+function renderRunning() {
+  if (view !== 'running') return;
+  const short = t => (t || '').replace(/\s+/g, ' ').trim().slice(0, 48);
+  const title = j => (chats[j.provider] || []).find(c => c.id === idOf(j.chat))?.title || `New chat: ${short(j.prompt)}`;
+  $('runningList').innerHTML = jobs.length ? jobs.map(j => `<div class="jobrow" data-jobchat="${esc(idOf(j.chat) || '')}" data-jobprov="${esc(j.provider)}" title="Open this chat">
+    <div><b>${esc(names[j.provider] || j.provider)} · ${esc(title(j))}</b><small>${esc(j.prompt)}</small></div>
+    <span>${j.waiting ? esc(j.waiting) : STATE_WORDS[j.state] || j.state}${j.started ? ' · ' + mins(Date.now() - j.started * 1000) : ''}</span>
+    <button class="btn ghost" data-stopjob="${j.id}">Stop</button></div>`).join('')
+    : '<div class="empty-list">Nothing is running.</div>';
+}
+setInterval(() => { if (view === 'running' && jobs.length) renderRunning(); }, 1000);  // live timers
+document.addEventListener('click', e => {
+  if (e.target.closest('#clearHistory')) {
+    ask('Clear history?', 'Every finished message Fountainhead kept, and every picture saved from replies, is deleted. Your chats on the sites stay.', 'Clear', true)
+      .then(ok => ok && post('/api/history/clear').then(() => toast('History cleared')));
+    return;
+  }
+  if (e.target.closest('#personalizeChatGPT')) {
+    if (personalizeChatGPTBusy) return;
+    if (!e.personalizeOk) {  // it writes to the whole account: say so first
+      ask('Personalize ChatGPT?', 'This writes Fountainhead\'s setup into your ChatGPT account\'s custom instructions, so it applies to every ChatGPT chat on this account, including ones you have outside Fountainhead. Your own instructions are kept.', 'Personalize')
+        .then(ok => { if (ok) { const again = new MouseEvent('click', {bubbles: true}); again.personalizeOk = true; $('personalizeChatGPT').dispatchEvent(again); } });
+      return;
+    }
+    personalizeChatGPTBusy = true;
+    personalizeChatGPTMessage = '';
+    refreshTel();
+    (async () => {
+      try {
+        const response = await fetch('/api/personalize', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({provider: 'chatgpt'})
+        });
+        let result = {};
+        try { result = await response.json(); } catch {}
+        if (response.status === 404) personalizeChatGPTMessage = "This version can't do that yet.";
+        else if (!response.ok) personalizeChatGPTMessage = result.error || `Request failed (${response.status}).`;
+        else if (result.ok) personalizeChatGPTMessage = 'Done: ChatGPT now knows the setup.';
+        else personalizeChatGPTMessage = result.error || 'Personalization failed.';
+      } catch {
+        personalizeChatGPTMessage = "This version can't do that yet.";
+      } finally {
+        personalizeChatGPTBusy = false;
+        await refreshTel();
+      }
+    })();
+    return;
+  }
+  const stop = e.target.closest('[data-stopjob]');
+  if (stop) {
+    e.stopPropagation();
+    ask('Stop this task?', 'What it already changed stays changed.', 'Stop', true).then(ok => {
+      if (ok) { post('/api/cancel', {id: +stop.dataset.stopjob}); stop.disabled = true; }
+    });
+    return;
+  }
+  const row = e.target.closest('.jobrow');
+  if (row) {
+    if (row.dataset.jobprov !== prov) document.querySelector(`.pcard[data-prov="${row.dataset.jobprov}"]`)?.click();
+    showView('chat');
+    if (row.dataset.jobchat) openChat(row.dataset.jobchat);
+  }
+});
+
+// ---------- sign-in, shown live in this window ----------
+let signinPeeking = false, formIds = '', mainBtn = null;
+const MAIN = /^(continue|next|log ?in|sign ?in|submit|verify|confirm|done)\b/i;
+function signinForm(d) { smoothly($('signinForm'), () => signinForm_(d)); }
+function signinForm_(d) {  // the login page's step as Fountainhead's own form; each new step starts empty
+  const ids = JSON.stringify([d.title, d.fields.map(f => f.id + f.type), d.buttons.map(b => b.id + b.text)]);
+  const box = $('signinForm');
+  if (ids === formIds) {  // same step: only the messages change
+    box.querySelector('.notes').innerHTML = d.notes.map(t => `<div class="note err">${esc(t)}</div>`).join('');
+    box.querySelectorAll('[data-fbtn]').forEach(b => b.disabled = false);  // same step again (a wrong password): press again
+    box.setAttribute('aria-busy', 'false');
+    return;
+  }
+  formIds = ids;
+  box.setAttribute('aria-busy', 'false');
+  box.classList.remove('fh-reveal'); void box.offsetWidth; box.classList.add('fh-reveal');
+  const plain = b => MAIN.test(b.text) && !/ with |google|apple|microsoft|phone/i.test(b.text);  // "Continue", not "Continue with phone"
+  mainBtn = d.buttons.find(plain) || d.buttons.find(b => MAIN.test(b.text)) || null;
+  box.innerHTML = `<h3>${esc(d.title || 'Sign in')}</h3><div class="site">${esc(d.site)}</div>` +
+    d.heads.slice(1).map(t => `<div class="note">${esc(t)}</div>`).join('') +
+    `<div class="notes">${d.notes.map(t => `<div class="note err">${esc(t)}</div>`).join('')}</div>` +
+    d.fields.map(f => f.type === 'checkbox'
+      ? `<label class="check"><input type="checkbox" data-fid="${f.id}"${f.checked ? ' checked' : ''}> ${esc(f.label)}</label>`
+      : f.type === 'select'
+      ? `<label>${esc(f.label)}<select data-fid="${f.id}">${(f.options || []).map(o => `<option>${esc(o)}</option>`).join('')}</select></label>`
+      : `<label>${esc(f.label || f.type)}<input data-fid="${f.id}" type="${esc(f.type)}" autocomplete="off"></label>`).join('') +
+    signinActions(d.buttons) +
+    (d.captcha ? '<div class="note">This step is a check only the page can show: use "Show the page itself" below.</div>' : '');
+  if (d.captcha && !signinPeeking) $('signinPeek').click();
+  box.querySelector('input:not([type=checkbox])')?.focus();
+}
+// a login screen's three kinds of action: the one main button, other ways to sign in, and small links.
+// Anything else the page has (an app's name, a language picker) is left out.
+const WAYS = /^(continue|sign in|log in) with |google|apple|microsoft|phone|passkey|email/i;
+const LINKS = /forgot|create|sign ?up|another|try again|resend|help|can.t|trouble|back|cancel|skip/i;
+function signinActions(buttons) {
+  const main = mainBtn ? [mainBtn] : [];
+  const ways = buttons.filter(b => b !== mainBtn && WAYS.test(b.text));
+  const links = buttons.filter(b => b !== mainBtn && !ways.includes(b) && LINKS.test(b.text));
+  const btn = (b, cls) => `<button data-fbtn="${b.id}" class="${cls}">${esc(b.text)}</button>`;
+  return (main.length ? `<div class="acts">${main.map(b => btn(b, 'main')).join('')}</div>` : '') +
+    (ways.length ? `<div class="or"><span>or</span></div><div class="acts">${ways.map(b => btn(b, 'way')).join('')}</div>` : '') +
+    (links.length ? `<div class="links">${links.map(b => btn(b, 'link')).join('')}</div>` : '');
+}
+async function sendFields() {  // what you typed goes into the page's own fields
+  for (const i of $('signinForm').querySelectorAll('[data-fid]'))
+    await post('/api/signin-input', {provider: signinProv, type: 'fill', id: +i.dataset.fid,
+      ...(i.type === 'checkbox' ? {check: i.checked} : i.tagName === 'SELECT' ? {select: i.value} : {value: i.value})});
+}
+$('signinForm').addEventListener('click', async e => {
+  const b = e.target.closest('[data-fbtn]');
+  if (!b) return;
+  b.disabled = true;
+  $('signinForm').setAttribute('aria-busy', 'true');
+  await sendFields();
+  await post('/api/signin-input', {provider: signinProv, type: 'press', id: +b.dataset.fbtn});  // the next signin_form redraws it
+});
+$('signinForm').addEventListener('keydown', e => {  // Enter = the page's main button (Continue, Next, Log in)
+  e.stopPropagation();
+  if (e.key === 'Enter' && e.target.matches('input') && mainBtn) {
+    e.preventDefault();
+    $('signinForm').querySelector(`[data-fbtn="${mainBtn.id}"]`)?.click();
+  }
+});
+$('signinPeek').onclick = () => {
+  signinPeeking = !signinPeeking;
+  $('signinView').classList.toggle('hide', !signinPeeking);
+  $('signinPeek').textContent = signinPeeking ? 'Hide the page' : 'Show the page itself';
+};
+let on_screen, signinProv = null, signinSize = {w: 1000, h: 760};
+const sendInput = d => post('/api/signin-input', {provider: signinProv, ...d, ...signinSize});
+function openSignin(p) {  // the card, at once: a skeleton of a sign-in step until the page's real step arrives
+  if (!$('signin').hidden && !$('signin').classList.contains('closing') && signinProv === p) return;
+  $('signin').classList.remove('closing');
+  signinProv = p; formIds = '';
+  $('signinTitle').textContent = `Sign in to ${names[p] || p}`;
+  $('signinHint').textContent = "It closes by itself when you're signed in.";
+  $('signinForm').hidden = false; $('signinPeek').hidden = false;
+  $('signinForm').innerHTML = '<div class="sk h"></div><div class="sk s"></div><div class="sk f"></div><div class="sk b"></div>' +
+    '<div class="sk b" style="opacity:.6"></div><div class="sk b" style="opacity:.6"></div>';
+  if (!signinPeeking) $('signinView').classList.add('hide');
+  $('signin').hidden = false;
+  $('signin').querySelector('.sbox').focus();
+}
+on_screen = d => {
+  if (d.done) { closeSignin(); signinProv = null; formIds = ''; signinPeeking = false; return; }
+  if ($('signin').hidden || signinProv !== d.provider) openSignin(d.provider);
+  signinSize = {w: d.w, h: d.h};
+  $('signinView').src = `/api/screen?provider=${d.provider}&n=${d.n}`;
+  // sign-in only: Open shows the real Chromium window instead (the user's rule, 11-19)
+};
+$('signinView').addEventListener('click', e => {
+  const img = e.currentTarget;
+  sendInput({type: 'click', x: e.offsetX * signinSize.w / img.clientWidth, y: e.offsetY * signinSize.h / img.clientHeight});
+  $('signin').querySelector('.sbox').focus();
+});
+$('signinView').addEventListener('wheel', e => { e.preventDefault(); sendInput({type: 'scroll', dy: e.deltaY}); }, {passive: false});
+$('signin').querySelector('.sbox').addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') return;  // the paste event sends the text
+  e.preventDefault();
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) sendInput({type: 'text', text: e.key});
+  else sendInput({type: 'key', key: [e.ctrlKey && 'Control', e.altKey && 'Alt', e.shiftKey && e.key.length > 1 && 'Shift', e.key].filter(Boolean).join('+')});
+});
+$('signin').addEventListener('paste', e => { e.preventDefault(); sendInput({type: 'text', text: e.clipboardData.getData('text')}); });
+$('signin').querySelector('[data-sact="close"]').onclick = () => { sendInput({type: 'close'}); closeSignin(); };
+function closeSignin() {  // fades and shrinks away, then hides
+  const s = $('signin');
+  if (s.hidden || s.classList.contains('closing')) return;
+  s.classList.add('closing');
+  setTimeout(() => { s.hidden = true; s.classList.remove('closing'); }, 200);
+}
+
+// ---------- live events ----------
+const es = new EventSource('/api/events');
+const on = (kind, fn) => es.addEventListener(kind, e => fn(JSON.parse(e.data)));
+es.onerror = () => {  // the server is gone: say so, instead of a "Ready" that ignores every click (a reconnect sends status again)
+  setServerDown(true);
+  $('stDot').style.background = 'var(--red)';
+  $('stText').textContent = 'Fountainhead stopped';
+  $('bannerText').textContent = "Fountainhead isn't running, so nothing here will work. Reopen it from the Start menu or the tray.";
+  $('banner').classList.add('show');
+  $('bar').hidden = true;
+  es.onopen = () => fetch('/api/telemetry').then(r => r.json()).then(applyStatus).catch(() => {});  // back: real status again
+};
+on('status', applyStatus);
+on('screen', d => on_screen(d));
+on('signin_form', d => {  // also opens the sign-in screen in a window opened (or reloaded) mid sign-in
+  if (signinProv && d.provider !== signinProv) return;
+  if ($('signin').hidden) openSignin(d.provider);
+  signinForm(d);
+});
+['step', 'answer', 'job_state', 'user'].forEach(k => on(k, () => refreshJobs()));  // the Running list and its count
+on('chats', d => { chats[d.provider] = d.chats; renderChats(); updateTitle(); });
+on('chat_done', d => {  // a chat menu item finished on the site
+  if (d.error) return toast(d.error);
+  const list = chats[d.provider] || [];
+  if (['Delete', 'Archive'].includes(d.item)) {
+    chats[d.provider] = list.filter(c => c.id !== d.chat);
+    if (d.provider === prov && d.chat === active) newChat();
+  } else if (d.item === 'Rename') {
+    list.forEach(c => { if (c.id === d.chat) c.title = d.title; });
+  }
+  renderChats(); updateTitle();
+  toast({Delete: 'Deleted', Archive: 'Archived', Rename: 'Renamed', Pin: 'Pinned / unpinned'}[d.item] + ` on ${names[d.provider]}`);
+});
+on('models', d => { models[d.provider] = d; renderModels(); });
+// a reply's tool steps fold into one line ("Read 3 files, ran 2 commands"), like Claude; click it for each step
+const VERBS = {read: ['Read', 'file'], grep: ['Searched', 'time'], glob: ['Searched', 'time'], ls: ['Listed', 'folder'],
+  bash: ['Ran', 'command'], powershell: ['Ran', 'command'], edit: ['Edited', 'file'], write: ['Wrote', 'file'], append: ['Wrote', 'file'],
+  webfetch: ['Read', 'web page'], websearch: ['Searched the web', 'time'], desktop: ['Used the screen', 'time'], bench: ['Tested', 'time']};  // desktop: ocr (text, the default), screenshot only with confirm="B"
+function stepText(d) {  // one step in plain words: "Edited ui.html", "Ran py test.py"
+  const a = d.args || {}, q = t => `"${String(t).slice(0, 60)}"`, cut = t => String(t || '').replace(/\s+/g, ' ').slice(0, 90);
+  const said = {read: () => `Read ${a.path}${a.page > 1 ? ` (page ${a.page})` : ''}`, edit: () => `Edited ${a.path}`, write: () => `Wrote ${a.path}`,
+    append: () => `Added to ${a.path}`, ls: () => `Listed ${a.path || 'the folder'}`, glob: () => `Found files matching ${q(a.pattern)}`,
+    grep: () => `Searched for ${q(a.pattern)}${a.path ? ` in ${a.path}` : ''}`, powershell: () => `Ran ${cut(a.command)}`, bash: () => `Ran ${cut(a.command)}`,
+    webfetch: () => `Read ${cut(a.url)}`, websearch: () => `Searched the web for ${q(a.query)}`, todo: () => 'Updated its to-do list',
+    fountainhead: () => `Talked to ${a.copy || 'a Fountainhead copy'}`,
+    bench: () => `Tested ${cut(a.url || a.command)} out of sight`}[d.tool];
+  return said ? said() : `${d.tool} ${Object.entries(a).map(([k, v]) => `${k}=${String(v).slice(0, 40)}`).join(' ')}`;
+}
+function stepsBox(el) {  // the open steps box: the last one, unless the AI spoke after it (then a new one, in order)
+  const body = el.querySelector('.body');
+  let box = body.previousElementSibling;
+  if (!box || !box.classList.contains('steps')) {
+    box = document.createElement('details'); box.className = 'steps';
+    box.innerHTML = '<summary></summary>';
+    body.before(box);
+  }
+  return box;
+}
+function addNarr(el, text, live) {  // 11-27 (the user's ask): what the AI says around its steps is chat text, outside the box
+  const n = document.createElement('div');
+  n.className = 'narr';
+  el.querySelector('.body').before(n);
+  live ? typeOut(n, text) : (n.innerHTML = mdx(text), renderMath(n));
+  return n;
+}
+const CALM = matchMedia('(prefers-reduced-motion: reduce)');
+function typeOut(node, text) {  // new words appear a few at a time as they arrive, like Claude; a big chunk catches up fast
+  const was = node._goal || '';
+  node._goal = text;
+  if (!text.startsWith(was.slice(0, node._shown || 0))) node._shown = 0;  // the text changed, not grew: start over
+  if (CALM.matches) { node._shown = text.length; node.innerHTML = mdx(text); renderMath(node); return; }
+  if (node._typing) return;
+  node._typing = setInterval(() => {
+    const goal = node._goal, left = goal.length - (node._shown || 0);
+    if (left <= 0 || !node.isConnected) {
+      clearInterval(node._typing); node._typing = null;
+      if (node.isConnected) renderMath(node);
+      return;
+    }
+    let n = (node._shown || 0) + Math.max(2, Math.ceil(left / 15));  // whatever is left lands within about 15 ticks
+    const sp = goal.slice(n).search(/\s/);
+    n = sp < 0 ? goal.length : n + sp;  // whole words
+    node._shown = n;
+    node.innerHTML = mdx(goal.slice(0, n));
+    scrollDown(false, node.closest('.msg'));
+  }, 35);
+}
+function stepSummary(box) {
+  const lines = [...box.querySelectorAll('.step')], counts = new Map();
+  for (const l of lines.filter(l => !l.classList.contains('running'))) {  // a step still running (or awaiting Allow) isn't done
+    const [verb, noun] = VERBS[l.dataset.tool] || ['Used', 'tool'], k = verb + '|' + noun;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  }
+  const parts = [...counts].map(([k, n], i) => {
+    const [v, w] = k.split('|');
+    return `${i ? v.toLowerCase() : v} ${n} ${w}${n > 1 ? 's' : ''}`;
+  });
+  const bad = lines.filter(l => l.classList.contains('error')).length;
+  const now = lines.find(l => l.classList.contains('running'));
+  box.querySelector('summary').textContent = (parts.join(', ') || 'Working') + (bad ? ` · ${bad} failed` : '') +
+    (now ? ` · now: ${now.querySelector('b').textContent.replace(/^(Wrote|Read|Edited|Ran|Added to|Listed|Searched|Found|Tested|Talked to|Updated|Used)\b/,
+      v => ({Wrote: 'Writing', Read: 'Reading', Edited: 'Editing', Ran: 'Running', 'Added to': 'Adding to', Listed: 'Listing',
+             Searched: 'Searching', Found: 'Finding', Tested: 'Testing', 'Talked to': 'Talking to', Updated: 'Updating', Used: 'Using'})[v])}`.slice(0, 140) : '');
+}
+on('step', d => {  // tools mode: one line per tool call, inside that answer's bubble
+  const r = reqs.get(d.id);
+  if (!r) return;
+  let box;
+  const key = `${d.depth || 0}-${d.n}`;
+  let line = r.el.querySelector(`[data-step="${key}"]`);  // a step that finishes after the AI spoke stays in its own box
+  if (line) box = line.closest('.steps');
+  else { box = stepsBox(r.el); line = document.createElement('div'); line.dataset.step = key; box.append(line); }
+  if (r.el._text && !r.el.classList.contains('error')) setBody(r.el, null);  // it carried on: earlier words were not the answer
+  line.className = `step ${d.status}`;
+  line.dataset.tool = d.tool;
+  const out = String(d.summary || '').trim(), boring = /^(ok|done|exit code 0)?$/i.test(out);
+  line.innerHTML = `<i></i><b>${d.depth ? 'helper · ' : ''}${esc(stepText(d))}</b>` +
+    (out && !boring ? `<small>${esc(out.slice(0, 300))}</small>` : '');
+  stepSummary(box);
+  if (d.todo) {
+    let todo = box.querySelector('.todo');
+    if (!todo) { todo = document.createElement('pre'); todo.className = 'todo'; box.append(todo); }
+    todo.textContent = d.todo;
+  }
+  scrollDown(false, r.el);
+});
+on('toast', d => toast(d.text));
+on('memory_busy', d => { if (d.provider === prov && idOf(d.chat) === active) setBusy('tbMemory', d.busy ? 1 : -1); });
+const early = new Map();  // job_state that beat the send() reply here (the server decides at once): applied when it lands
+on('job_wait', d => {  // waiting (for the hourly budget, a free tab, a busy chat): say so where the person looks
+  renderProvs();
+  const t = reqs.get(d.id)?.el.querySelector('.stopbar .timer');
+  if (t) t.dataset.wait = d.text || '';
+  refreshJobs();
+});
+on('job_state', d => {  // a message behind a running task says so, instead of loading like it's working
+  const r = reqs.get(d.id);
+  if (!r) return early.set(d.id, d);
+  if (d.state === 'inbox') {  // joins the running task at its next step: no second reply, just a note on the message
+    r.el.hidden = true;
+    const mine = r.el.previousElementSibling;
+    if (mine && mine.classList.contains('user') && !mine.querySelector('.queued-label')) {
+      mine.classList.add('queued');
+      mine.insertAdjacentHTML('beforeend', '<div class="queued-label">Queued: reaches the AI at its next step <button data-act="unqueue">Remove</button></div>');
+    }
+  }
+  else if (d.state === 'queued') setBody(r.el, 'Waiting: this chat is still busy with an earlier task. Press Stop to remove this message.');
+  else { r.el.hidden = false; if (r.el._text && r.el._text.startsWith('Waiting:')) setBody(r.el, null); }
+});
+on('narration', d => {  // what the AI said around its tool calls, kept in order with the steps
+  const r = reqs.get(d.id);
+  if (!r) return;
+  if (r.el._text && !r.el.classList.contains('error')) setBody(r.el, null);  // it moves above, in order with the steps
+  addNarr(r.el, d.text, true);
+  scrollDown(false, r.el);
+});
+function learnDraftChat(r, chat) {  // a new chat you left: its draft learns its id, so its real row replaces it; its folder too
+  const dr = drafts.find(x => x.pane === r.pane);
+  if (dr && !dr.chat) {
+    dr.chat = idOf(chat);
+    if (dr.newFolder) post('/api/workspace', {provider: dr.prov, chat: dr.chat, workspace: dr.newFolder});
+    renderChats();
+  }
+}
+on('chat', d => {  // a new chat got its id while its first task still runs: later messages go into it, not a second chat
+  const r = reqs.get(d.id);
+
+  if (r && r.mine && r.pane !== pane) { learnDraftChat(r, d.chat); return; }
+  if (!r || !r.mine) return;
+  if (active) return;  // already in its chat: a task never moves to another
+  const nf = newFolder;
+  newFolder = ''; newSettings = {};
+  active = idOf(d.chat);
+  nf ? setFolder(nf) : loadFolder();
+  renderChats(); updateTitle();
+  if (firstAnswer) { firstAnswer.resolve(); firstAnswer = null; }
+});
+on('prompt', showPrompt);
+document.addEventListener('click', e => {  // a remote picture in an answer: loaded only on this click
+  const b = e.target.closest('.remote-img');
+  if (!b) return;
+  const img = document.createElement('img'); img.src = b.dataset.src; img.alt = b.dataset.alt || ''; b.replaceWith(img);
+});
+on('prompt_done', d => document.querySelector(`[data-prompt="${d.id}"]`)?.remove());
+on('tools', t => { customTools = t; refreshTel(); });
+on('user', d => { if (d.chat && d.chat !== 'new') jobChat.set(d.id, idOf(d.chat)); });
+on('chat', d => { jobChat.set(d.id, idOf(d.chat)); markChat(d.id, 'working'); });
+on('step', d => markChat(d.id, 'working'));
+on('partial', d => markChat(d.id, 'working'));
+on('prompt', p => markChat(p.task, 'ask'));
+on('prompt_done', () => { for (const [id, c] of jobChat) if (chatState.get(c) === 'ask') markChat(id, 'working'); });
+on('answer', d => { if (d.chat) jobChat.set(d.id, idOf(d.chat)); markChat(d.id, d.error ? 'failed' : 'done'); });
+on('user', d => {  // prompts from other apps, shown when they land in the open chat
+  if (d.source === 'You' || reqs.has(d.id) || !active || d.provider !== prov || /^\s*\(>!!!!>/.test(d.prompt || '')) return;
+  if (idOf(d.chat) === active || (!d.chat && current === active)) {
+    addMsg('user', d.prompt, `${d.source} #${d.id}`);
+    reqs.set(d.id, {el: addMsg('assistant', null, names[prov]), pane});
+    scrollDown();
+  }
+});
+on('partial', d => {
+  const r = reqs.get(d.id);
+  if (!r) return;
+  r.el.hidden = false;
+  r.el.classList.add('streaming');
+  setBody(r.el, d.text, false, true);
+  scrollDown(false, r.el);
+});
+on('answer', d => {
+  const r = reqs.get(d.id);
+  if (!r) return;
+  reqs.delete(d.id);
+  if (r.mine && r.pane !== pane && d.chat) learnDraftChat(r, d.chat);  // plain chats learn their id only now
+  r.el.classList.remove('streaming');
+  r.el.querySelector('.stopbar')?.remove();
+  if (d.into) {  // passed into the running task: like Claude, what it did so far stays above this message,
+    const mine = r.el.previousElementSibling;  // and the task carries on in a reply below it (11-28: the whole reply
+    mine?.classList.remove('queued');          // used to move below, so the message sat under the first prompt)
+    mine?.querySelector('.queued-label')?.remove();
+    r.el.remove();
+    const host = reqs.get(d.into);
+    if (host && mine && host.el.parentNode === mine.parentNode) {
+      const old = host.el, cont = addMsg('assistant', null, old.querySelector('.meta')?.textContent);
+      mine.after(cont);
+      cont._t0 = old._t0;  // the timer keeps counting the whole task
+      cont.classList.toggle('streaming', old.classList.contains('streaming'));
+      old.querySelector('.stopbar')?.remove();
+      old.querySelector('.actions')?.remove();  // its answer (and so what Copy copies) arrives below
+      old.querySelector('.body').hidden = true;
+      old.classList.remove('streaming');
+      host.el = cont;
+    }
+    scrollDown(false, mine);
+    return;
+  }
+  if (d.unsent) {  // taken back before the AI saw it: both bubbles go, and the text returns to the box
+    if (r.mine && firstAnswer && !active) { firstAnswer.resolve(); firstAnswer = null; pendingNew = null; renderChats(); }  // the next message mustn't wait on it
+    if (r.pane !== pane) { setBody(r.el, 'Not sent: taken back.', true); return; }  // another chat's box isn't on screen: keep its text visible
+    const mine = r.el.previousElementSibling;
+    if (mine && mine.classList.contains('user')) mine.remove();
+    r.el.remove();
+    const box = $('input');
+    if (!box.value.trim()) { box.value = d.prompt || ''; box.dispatchEvent(new Event('input')); box.focus(); }
+    toast('Message taken back');
+    return;
+  }
+  r.el.hidden = false;  // a message that missed the running task gets its own reply after all
+  const asked = r.el.previousElementSibling;  // it is answered now: no longer queued
+  asked?.classList.remove('queued'); asked?.querySelector('.queued-label')?.remove();
+  setBody(r.el, d.error || d.response, !!d.error, true);
+  if (r.mine && r.pane === pane && active && toolsOn) loadFolder();  // the folder a new chat began in is saved by now
+  if (r.mine && r.pane === pane && !d.unsent && (d.error || /^\(Stopped after/.test(d.response || '')))
+    r.el.insertAdjacentHTML('beforeend', d.error ? '<div class="actions"><button data-act="retry" title="Send your message again">Retry</button></div>'
+      : '<div class="actions"><button data-act="continue" title="Ask it to carry on where it stopped">Continue</button></div>');
+  if (r.mine && (d.steps || []).some(s => ['write', 'append', 'edit', 'notebook_edit'].includes(s.tool)))
+    r.el.querySelector('.actions')?.insertAdjacentHTML('beforeend', `<button data-act="undo" data-id="${d.id}" title="Put back the files this task changed with its file tools. Changes made by commands (PowerShell) are not undone.">Undo file changes</button>`);
+  const meta = r.el.querySelector('.meta');
+  if (meta && d.ms) {
+    meta.innerHTML = `${esc(names[d.provider] || '')} · ${esc(mins(d.ms))} · <span class="ago" data-t="${d.started ? d.started * 1000 : Date.now()}"></span>`;
+    tickAgo();
+  }
+  if (r.mine && r.pane === pane) {
+    if (!active && !d.chat) { pendingNew = null; renderChats(); }  // the new chat failed to start
+    if (!active && d.chat) {
+      const nf = newFolder;
+      newFolder = ''; newSettings = {};
+      active = idOf(d.chat);
+      nf ? setFolder(nf) : loadFolder();  // the new chat keeps the folder it was started with
+      renderChats(); updateTitle();
+    }
+    if (firstAnswer) { firstAnswer.resolve(); firstAnswer = null; }
+  }
+  scrollDown(false, r.el);
+});
+// A chat whose tools last ran on another computer: folders are kept per computer, so ask for one here.
+// The other computer keeps its own folder for the chat, and uses it again when the chat goes back there.
+const movedSeen = new Set();
+function showMoved(id, e) {
+  const k = `${prov}:${id}:${e.device}`;  // asks again if another computer takes the chat later
+  if (movedSeen.has(k) || document.querySelector('.overlay')) return;
+  movedSeen.add(k);  // once per chat per session; it comes back next time if still no folder here
+  const dflt = status.workspace || '';
+  const o = document.createElement('div');
+  o.className = 'overlay';
+  o.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="movedTitle">
+    <h3 id="movedTitle">This chat was used on another computer</h3>
+    <p>Its tools last worked on <b>${esc(e.device || 'another computer')}</b>, in <code>${esc(e.folder)}</code>.</p>
+    <p>Each computer keeps its own folder for a chat, so <b>${esc(e.here)}</b> needs one too. The other computer
+      keeps its folder: open the chat there and it's used again.</p>
+    <div class="row"><button class="btn" data-m="pick">Choose a folder on this PC…</button>
+      ${dflt ? `<button class="btn ghost" data-m="default" title="${esc(dflt)}">Use the default folder</button>` : ''}
+      <button class="btn ghost" data-m="later">Not now</button></div></div>`;
+  const close = () => o.remove();
+  o.onclick = async ev => {
+    const b = ev.target.closest('[data-m]');
+    if (!b) return;
+    if (b.dataset.m === 'pick') { if (await askFolder(id)) close(); }
+    else if (b.dataset.m === 'default') { await setFolder(dflt, id); close(); }
+    else close();
+  };
+  o.addEventListener('keydown', ev => { if (ev.key === 'Escape') close(); });
+  document.body.append(o);
+  o.querySelector('[data-m="pick"]').focus();
+}
+let cachedFor = null;  // a chat shown from the last read, waiting for the fresh one
+on('transcript', d => {
+  if (d.chat !== active || d.provider !== prov) return;
+  $('col').setAttribute('aria-busy', 'false');
+  if (d.cached) { if (liveByChat.has(d.chat)) return; cachedFor = d.chat; }
+  else if (d.messages && cachedFor !== d.chat && lastCached === d.chat) { lastCached = null; return; }  // you sent something meanwhile: keep it
+  lastCached = d.cached ? d.chat : null;
+  if (d.elsewhere) showMoved(d.chat, d.elsewhere);
+  if (d.moved_only) return;
+  $('col').innerHTML = '';
+  if (d.error) setBody(addMsg('assistant', ''), d.error, true);
+  else if (!d.messages.length && !liveByChat.has(d.chat)) hero();
+  else {
+    let steps = [];  // tool calls go in the next answer's bubble, as they did live
+    const flush = el => {
+      for (const s of steps) {
+        if (s.role === 'narr') addNarr(el, s.text);
+        else stepsBox(el).insertAdjacentHTML('beforeend', `<div class="step ${s.status}" data-tool="${esc(s.tool)}"><i></i><b>${esc(stepText(s))}</b>${s.summary && !/^(ok|done|exit code 0)?$/i.test(s.summary.trim()) ? `<small>${esc(s.summary.slice(0, 300))}</small>` : ''}</div>`);
+      }
+      el.querySelectorAll('.steps').forEach(stepSummary);
+      steps = [];
+    };
+    d.messages.forEach(m => {
+      if (m.role === 'step' || m.role === 'narr') return steps.push(m);
+      if (m.role === 'user' && steps.length) flush(addMsg('assistant', ''));  // sent mid-task: the steps before it stay above
+      const el = addMsg(m.role, m.text);
+      if (m.role === 'assistant') flush(el);
+    });
+    if (steps.length) flush(addMsg('assistant', ''));  // stopped mid-task: steps with no final answer
+    const live = liveByChat.get(d.chat) || [];  // a reply still running when you left: put it back, still live
+    liveByChat.delete(d.chat);
+    const shown = [...$('col').querySelectorAll('.msg.user')].map(m => (m._text || '').trim());
+    live.forEach(n => { if (!(n.classList.contains('user') && shown.includes((n._text || '').trim()))) $('col').append(n); });
+    // a chat that used tools keeps them on, also after a restart (tools mode isn't remembered by the window)
+    if (d.messages.some(m => m.role === 'step')) loadFolder().then(() => { if (!toolsOn && wsFor()) $('tools').click(); });
+  }
+  scrollDown(true);
+});
+on('log', e => { if ($('log').childElementCount) logLine(e); });
+
+// ---------- controls ----------
+const ta = $('input');
+function autosize() {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 220) + 'px';
+  $('send').disabled = !ta.value.trim();
+}
+
+// ---------- attachments (blocked while text-only mode is on) ----------
+const attached = [];
+const MAX_FILES = 10, MAX_MB = 40;  // the app accepts 60 MB per request, base64 adds a third
+const size = n => n < 1024 ? `${n} B` : n < 2 ** 20 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 2 ** 20).toFixed(1)} MB`;
+const chip = (f, i) => `<span class="fchip" title="${esc(f.name)}"><span>${esc(f.name)}</span><small>${size(f.size)}</small>` +
+  (i == null ? '' : `<button data-unattach="${i}" title="Remove">✕</button>`) + '</span>';
+const base64 = f => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(String(r.result).split(',')[1] || '');
+  r.onerror = () => rej(r.error);
+  r.readAsDataURL(f);
+});
+function renderFiles() { $('files').innerHTML = attached.map((f, i) => chip(f, i)).join(''); }
+function addFiles(list) {
+  for (const f of list) {
+    if (attached.length >= MAX_FILES) { toast(`Up to ${MAX_FILES} files per message`); break; }
+    if (attached.reduce((n, a) => n + a.size, f.size) > MAX_MB * 2 ** 20) { toast(`Files can total up to ${MAX_MB} MB per message`); break; }
+    attached.push(f);
+  }
+  renderFiles();
+}
+function applyTextOnly() {  // text-only (this chat's): files still attach here, but go out as text pages
+  $('attach').title = chatSettings().text_only ? 'Attach files (sent as text: text-only mode is on)' : 'Attach files (uploaded as files)';
+}
+$('attach').onclick = () => $('picker').click();
+$('picker').onchange = () => { addFiles($('picker').files); $('picker').value = ''; };
+$('files').onclick = e => { const b = e.target.closest('[data-unattach]'); if (b) { attached.splice(+b.dataset.unattach, 1); renderFiles(); } };
+const box = $('box');
+box.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); box.classList.add('drop'); } });
+box.addEventListener('dragleave', () => box.classList.remove('drop'));
+box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('drop'); addFiles(e.dataTransfer.files); });
+ta.addEventListener('paste', e => { if (e.clipboardData.files.length) { e.preventDefault(); addFiles(e.clipboardData.files); } });
+ta.addEventListener('input', autosize);
+ta.addEventListener('input', () => { try { localStorage.setItem('fh-draft', ta.value); } catch {} });
+try { const d = localStorage.getItem('fh-draft'); if (d && !ta.value) { ta.value = d; autosize(); } } catch {}
+ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$('send').onclick = send;
+$('newChat').onclick = newChat;
+let searchHits = new Set(), searching = null;  // chats whose kept messages match (102)
+$('search').oninput = () => {  // every keystroke asks; the answer to an older one is dropped (aborted)
+  renderChats();
+  searching?.abort();
+  const q = $('search').value.trim();
+  if (!q) { searchHits = new Set(); return; }
+  searching = new AbortController();
+  fetch(`/api/search?provider=${encodeURIComponent(prov)}&q=${encodeURIComponent(q)}`, {signal: searching.signal})
+    .then(r => r.json()).then(ids => { searchHits = new Set(ids); renderChats(); }).catch(() => {});
+};
+$('chats').onclick = e => {
+  const b = e.target.closest('.chat');
+  if (!b) return;
+  const d = b.dataset.draft ? drafts[+b.dataset.draft] : drafts.find(x => x.chat && x.chat === b.dataset.id);
+  if (d) restoreDraft(d); else if (b.dataset.id) openChat(b.dataset.id);
+};
+// right-click a chat: delete it on the site (after a confirm: it can't be undone)
+// an item of the site's own chat menu. These four are done here (in the hidden browser); the rest need the
+// site's own dialogs, so the chat opens on the site in a window
+const SITE_HERE = new Set(['Rename', 'Pin', 'Archive', 'Delete']);
+async function siteAction(id, item) {
+  const title = myChats().find(x => x.id === id)?.title || 'this chat';
+  const body = {provider: prov, chat: id, item};
+  if (item === 'Delete' && !await ask(`Delete "${title}"?`, `This deletes it on ${names[prov]} too and can't be undone.`, 'Delete', true)) return;
+  if (item === 'Rename') {
+    const name = await askText(`Rename "${title}"`, title);
+    if (!name || !name.trim() || name.trim() === title) return;
+    body.name = name.trim();
+  }
+  if (!SITE_HERE.has(item)) {
+    post('/api/show', {provider: prov, chat: id});
+    return toast(`Opening it on ${names[prov]}: use ${item} there, then close that window.`);
+  }
+  post('/api/chat_action', body);
+  toast(`${item}: working on it on ${names[prov]}...`);
+}
+$('chats').oncontextmenu = e => {  // right-click a chat: its menu (open, folder, settings, delete), at the pointer
+  const b = e.target.closest('.chat[data-id]');
+  if (b) { e.preventDefault(); openWsMenu(b.dataset.id, {x: e.clientX, y: e.clientY}); }
+};
+$('provs').onclick = e => {
+  const card = e.target.closest('[data-prov]'), act = e.target.closest('[data-pact]');
+  if (!card) return;
+  const k = card.dataset.prov;
+  if (act) {  // each provider has its own login
+    if (act.dataset.pact === 'signin') { openSignin(k); post('/api/signin', {provider: k}).then(r => { if (r?.error) { $('signin').hidden = true; signinProv = null; toast(r.error); } }); }
+    else if (act.dataset.pact === 'show') post('/api/show', {provider: k});
+    else if (act.dataset.pact === 'clear') post('/api/cooldown', {provider: k});
+    else ask(`Sign out of ${names[k]}?`, `Fountainhead forgets this ${names[k]} login. Your chats stay on ${names[k]}, and your other providers stay signed in.`, 'Sign out', true)
+      .then(ok => ok && post('/api/signout', {provider: k}));
+    return;
+  }
+  if (k === prov) return;
+  prov = k;
+  $('search').value = '';
+  applyStatus(status);
+  newChat();
+};
+$('provs').onkeydown = e => { if (e.key === 'Enter' && e.target.dataset.prov) e.target.click(); };
+$('retry').onclick = () => post('/api/retry');
+document.querySelector('nav').onclick = e => { const b = e.target.closest('button'); if (b) showView(b.dataset.view); };
+document.addEventListener('change', e => {
+  if (e.target.id === 'workspace')
+    return post('/api/settings', {workspace: e.target.value.trim()}).then(s => toast(s.workspace === e.target.value.trim() || !e.target.value.trim()
+      ? `Workspace: ${s.workspace || 'none'}` : "That folder doesn't exist"));
+  if (e.target.id === 'agentSteps') return post('/api/settings', {agent_steps: Math.round(+e.target.value)});
+  if (e.target.id === 'maxTabs') {
+    const n = Math.round(+e.target.value);
+    return n >= 1 && n <= 50 ? post('/api/settings', {max_tabs: n}).then(() => toast(`Chats at once per AI: ${n}`))
+      : toast('Chats at once per AI must be between 1 and 50');
+  }
+  if (e.target.id !== 'pageChars') return;
+  const n = Math.round(+e.target.value);
+  if (n >= 1000 && n <= 500000) post('/api/settings', {page_chars: n}).then(() => toast(`Page size: ${n.toLocaleString()} characters`));
+  else toast('Page size must be between 1,000 and 500,000 characters');
+});
+document.addEventListener('click', e => {
+  if (e.target.closest('#pageChars, #workspace, #agentSteps, #maxTabs')) return;
+  if (e.target.closest('#agentAsk')) {
+    (status.agent_ask ? ask('Let the AI change files without asking?', 'It will write, edit and run commands without your OK. Only do this for a folder you can afford to lose.', 'Turn off asking', true) : Promise.resolve(true))
+      .then(ok => ok && post('/api/settings', {agent_ask: !status.agent_ask}));
+    return;
+  }
+  const del = e.target.closest('[data-deltool]');
+  if (del) { ask(`Delete the tool "${del.dataset.deltool}"?`, '', 'Delete', true).then(ok => ok && post('/api/tools/delete', {name: del.dataset.deltool})); return; }
+  if (e.target.closest('#textOnly')) {  // turning it off is the risky direction, so ask first
+    const on = !status.text_only;
+    (on ? Promise.resolve(true) : ask('Attach files as files?', 'Sending real files to a chat can start a cooldown on it, especially on ChatGPT.', 'Attach as files'))
+      .then(ok => ok && post('/api/settings', {text_only: on}));
+    return;
+  }
+  const oc = e.target.closest('[data-openchat]');
+  if (oc) { e.preventDefault(); document.querySelector(`.chat[data-id="${CSS.escape(oc.dataset.openchat)}"]`)?.click(); return; }
+  const b = e.target.closest('[data-act], [data-copy]');
+  if (!b) return;
+  if (b.dataset.act === 'more') {  // a long code block: all of it, or back to the first lines
+    const pre = b.closest('pre'), n = pre.querySelector('code').textContent.split('\n').length;
+    b.textContent = pre.classList.toggle('open') ? 'Show less' : `Show all ${n} lines`;
+    return;
+  }
+  if (b.dataset.act === 'preview') {  // an HTML block, run in a sandbox (no access to Fountainhead) under it
+    const pre = b.closest('pre'), old = pre.nextElementSibling;
+    if (old && old.classList.contains('preview')) { old.remove(); b.textContent = 'Preview'; return; }
+    const f = document.createElement('iframe');
+    f.className = 'preview'; f.sandbox = 'allow-scripts'; f.srcdoc = pre.querySelector('code').textContent;
+    pre.after(f); b.textContent = 'Hide preview';
+    return;
+  }
+  if (b.dataset.act === 'retry') {  // a reply that failed: send the same message again
+    const asked = b.closest('.msg').previousElementSibling;
+    $('input').value = asked?._text || asked?.querySelector('.body')?.innerText || '';
+    b.closest('.actions').remove(); if ($('input').value.trim()) send();
+    return;
+  }
+  if (b.dataset.act === 'continue') {  // a reply that stopped: ask it to carry on, in the same chat
+    $('input').value = 'Continue where you stopped.';
+    b.closest('.actions').remove(); send();
+    return;
+  }
+  if (b.dataset.act === 'undo') {  // the task's file-tool changes, put back (not what its commands did)
+    ask('Undo this task\'s file changes?', 'Files it changed with its file tools go back to how they were, and files it made are removed. Changes made by commands (PowerShell) are not undone.', 'Undo')
+      .then(ok => ok && fetch('/api/undo', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: +b.dataset.id})})
+        .then(r => r.json()).then(j => { if (j.error) toast(j.error); else { toast(`Undone: ${j.undone.length} file${j.undone.length === 1 ? '' : 's'}`); b.remove(); } }));
+    return;
+  }
+  if (b.dataset.act === 'unqueue') {  // a message waiting to join the running task: take it back
+    const id = [...reqs].find(([, r]) => r.el === b.closest('.msg').nextElementSibling)?.[0];
+    if (id) post('/api/cancel', {id});
+    b.disabled = true;
+    return;
+  }
+  if (b.dataset.act === 'stop') {  // stops the task, or removes a message still waiting in the queue
+    const id = [...reqs].find(([, r]) => r.el === b.closest('.msg'))?.[0];
+    if (id) post('/api/cancel', {id});
+    else b.closest('.msg').dataset.cancel = '1';  // not sent yet: cancelled the moment it gets its id (send() below)
+    b.textContent = 'Stopping...'; b.disabled = true;
+    return;
+  }
+  const text = b.dataset.copy ?? (b.dataset.act === 'code' ? b.closest('pre').querySelector('code').textContent : b.closest('.msg')._text);
+  navigator.clipboard.writeText(text || '').then(() => toast('Copied'));
+});
+
+hero();
+// the window opens only once the server's port is bound, so this answers; a failed read starts again when the
+// live connection to the server (re)opens
+(function boot() {
+  fetch('/api/telemetry').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(t => { ports = t.ports; names = t.providers; applyStatus(t); if (!active) hero(); })
+    .catch(() => es.addEventListener('open', () => location.reload(), {once: true}));
+})();
+fetch('/api/chats').then(r => r.json()).then(c => { chats = c; renderChats(); });
+loadModels();
+fetch('/api/prompts').then(r => r.json()).then(list => list.forEach(showPrompt));
+fetch('/api/tools').then(r => r.json()).then(t => { customTools = t; });
+
+// ---------- tools mode ----------
+let toolsOn = true, customTools = {};  // a new chat has tools: name a folder in the message and it works there
+// Each chat has its own workspace folder, kept by Fountainhead; chats without one use the default.
+let folders = {}, newFolder = '';  // folders: "prov:chat" -> {workspace, own}; newFolder: picked before the chat has an id
+// these take a chat id (default: the open chat; null = a new chat that has no id yet)
+const wsKey = (id = active) => `${prov}:${id}`;
+const wsOwn = (id = active) => id ? !!folders[wsKey(id)]?.own : !!newFolder;
+const wsFor = (id = active) => (id ? folders[wsKey(id)]?.own && folders[wsKey(id)].workspace : newFolder) || status.workspace || '';
+async function loadFolder(id = active) {
+  if (id) folders[wsKey(id)] = await fetch(`/api/workspace?provider=${prov}&chat=${encodeURIComponent(id)}`).then(r => r.json()).catch(() => ({}));
+  showFolder();
+}
+async function setFolder(path, id = active) {  // '' = back to the default
+  if (!id) { newFolder = path; return showFolder(); }
+  const r = await post('/api/workspace', {provider: prov, chat: id, workspace: path});
+  if (r.error) toast(r.error); else folders[wsKey(id)] = r;
+  showFolder();
+}
+async function askFolder(id = active) {
+  const r = await post('/api/pick-folder', {start: wsFor(id)});
+  if (r.path) await setFolder(r.path, id);
+  return !!wsFor(id);
+}
+// ---------- the toolbar under the chat title: tools, folders, memory, model, files, approvals, chat menu ----------
+let allTools = [], newExtra = [];
+const extraFor = (id = active) => id ? folders[wsKey(id)]?.extra || [] : newExtra;
+function renderToolbar() {
+  const s = chatSettings();
+  $('tbTools').textContent = `Tools: ${toolsOn ? 'on' : 'off'}`; $('tbTools').classList.toggle('on', toolsOn);
+  const n = (wsFor() ? 1 : 0) + extraFor().length;
+  $('tbFolders').textContent = n ? `Folders (${n})` : 'Folders';
+  $('tbFiles').textContent = `Files: ${s.text_only ? 'as text' : 'attached'}`;
+  $('tbScreen').textContent = `Screen: ${s.screen ? 'on' : 'off'}`;
+  $('tbAsk').textContent = `Ask before changes: ${s.agent_ask ? 'on' : 'off'}`;
+  $('tbMemory').disabled = !active;
+  $('tbMemory').title = active ? "What the AI remembers from this chat" : 'Memory starts after the first answer';
+  if ($('model').parentElement !== $('tbModel')) $('tbModel').append($('model'));
+}
+function openPanel(btn, html, wire) {
+  const p = $('tbPanel'), was = !p.hidden && p._btn === btn;
+  closePanel();
+  if (was) return;
+  p.innerHTML = html; p._btn = btn; p.hidden = false; btn.setAttribute('aria-expanded', 'true');
+  const r = btn.getBoundingClientRect(), host = $('chatView').getBoundingClientRect();
+  p.style.top = `${r.bottom - host.top + 4}px`;
+  p.style.left = `${Math.max(8, Math.min(r.left - host.left, host.width - p.offsetWidth - 8))}px`;
+  wire(p);
+}
+function closePanel() { const p = $('tbPanel'); p.hidden = true; p._btn?.setAttribute('aria-expanded', 'false'); }
+document.addEventListener('click', e => { if (!e.target.closest('#tbPanel, .toolbar')) closePanel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+$('tbTools').onclick = async () => {
+  if (!allTools.length) allTools = await fetch('/api/alltools').then(r => r.json()).catch(() => []);
+  const s = chatSettings();
+  openPanel($('tbTools'), `<div class="trow"><div><b>Let the AI use tools</b><small>Read, search, edit and run things in this chat's folders.</small></div>
+      <button class="toggle" data-p="tools" role="switch" aria-checked="${toolsOn}"></button></div>
+    <div class="trow"><div><b>Ask before changes</b><small>Writes, edits and commands wait for your Allow.</small></div>
+      <button class="toggle" data-p="ask" role="switch" aria-checked="${!!s.agent_ask}"></button></div>
+    <div class="trow"><div><b>Most steps per task</b><small>${s.agent_steps}</small></div><button class="btn ghost" data-p="steps">Change</button></div>
+    <div class="trow"><div><b>Show tool activity</b><small>Tool messages in the chat.</small></div>
+      <button class="toggle" data-p="activity" role="switch" aria-checked="${showTools}"></button></div>
+    <h4 style="margin-top:12px">All tools (${allTools.length + Object.keys(customTools).length})</h4>
+    ${allTools.map(t => `<div class="trow"><div><code>${esc(t.name)}</code><small>${esc(t.what)}</small></div></div>`).join('')}
+    ${Object.entries(customTools).map(([n, t]) => `<div class="trow"><div><code>${esc(n)}</code> <small>made by the AI: ${esc(t.description)}</small></div></div>`).join('')}
+    <small style="color:var(--muted)">The AI can also make its own tools with make_tool; they appear here.</small>`, p => {
+    p.onclick = async e => {
+      const b = e.target.closest('[data-p]');
+      if (!b) return;
+      if (b.dataset.p === 'tools') { await toggleTools(); b.setAttribute('aria-checked', toolsOn); }
+      if (b.dataset.p === 'ask') { const on = !chatSettings().agent_ask;
+        if (!on && !await ask('Let the AI change files in this chat without asking?', '', 'Turn off asking', true)) return;
+        await setChat('agent_ask', on); b.setAttribute('aria-checked', on); }
+      if (b.dataset.p === 'steps') { const n = parseInt(await askText('Most tool steps per task in this chat (1-200)', String(chatSettings().agent_steps)), 10);
+        if (n >= 1 && n <= 200) { await setChat('agent_steps', n); b.previousElementSibling.querySelector('small').textContent = n; } }
+      if (b.dataset.p === 'activity') { showTools = !showTools; try { localStorage.setItem('fh-show-tools', showTools ? '1' : '0'); } catch { }
+        document.body.classList.toggle('show-tools', showTools); b.setAttribute('aria-checked', showTools); }
+      renderToolbar();
+    };
+  });
+};
+$('tbFolders').onclick = () => {
+  const main = wsFor(), own = wsOwn(), extra = extraFor();
+  openPanel($('tbFolders'), `<h4>Main folder${own || !main ? '' : ' (the default)'}</h4>
+    <div class="trow"><div>${esc(main || 'None yet')}<small>Paths the AI uses start here.</small></div>
+      <button class="btn ghost" data-f="pick">${main ? 'Change' : 'Choose'}</button></div>
+    ${own ? '<div class="acts"><button class="btn ghost" data-f="default">Use the default folder</button></div>' : ''}
+    <h4 style="margin-top:12px">More folders the AI may use</h4>
+    ${extra.map((x, i) => `<div class="trow"><div>${esc(x)}</div><button class="btn ghost" data-f="rm" data-i="${i}">Remove</button></div>`).join('')
+      || '<small style="color:var(--muted)">None.</small>'}
+    <div class="acts"><button class="btn ghost" data-f="add">Add a folder</button>
+      <button class="btn ghost" data-f="tell" title="Sends a message telling the AI this PC, these folders and its tools">Tell the AI about these folders</button></div>`, p => {
+    p.onclick = async e => {
+      const b = e.target.closest('[data-f]');
+      if (!b) return;
+      closePanel();
+      if (b.dataset.f === 'pick') await askFolder();
+      if (b.dataset.f === 'default') await setFolder('');
+      if (b.dataset.f === 'tell') return tellSetup();
+      if (b.dataset.f === 'add' || b.dataset.f === 'rm') {
+        let list = [...extraFor()];
+        if (b.dataset.f === 'rm') list.splice(+b.dataset.i, 1);
+        else { const r = await post('/api/pick-folder', {start: wsFor()}); if (!r.path) return; list.push(r.path); }
+        if (!active) newExtra = list;
+        else { const r = await post('/api/folders', {provider: prov, chat: active, folders: list});
+          if (r.error) return toast(r.error); folders[wsKey()] = {...(folders[wsKey()] || {}), extra: r.extra}; }
+      }
+      renderToolbar(); $('tbFolders').click();
+    };
+  });
+};
+$('tbMemory').onclick = async () => {
+  const r = await post('/api/memory', {provider: prov, chat: active});
+  if (r.error) return toast(r.error);
+  $('memText').value = r.text || ''; $('memText').placeholder = 'Nothing yet. It fills in every 10 messages, or write here yourself.';
+  $('memPath').textContent = (r.updated ? 'Updated ' + new Date(r.updated * 1000).toLocaleString() + ' \u00b7 ' : '') + (r.path || '');
+  const d = $('memDialog');
+  d.onclick = async e => {
+    const b = e.target.closest('[data-mem]');
+    if (!b) return;
+    if (b.dataset.mem === 'save') { const w = await post('/api/memory', {provider: prov, chat: active, text: $('memText').value});
+      if (w.error) return toast(w.error); toast('Memory saved.'); }
+    d.close();
+  };
+  d.showModal(); $('memText').focus();
+};
+$('tbScreen').onclick = async () => { await setChat('screen', !chatSettings().screen); renderToolbar(); };
+$('tbFiles').onclick = async () => {
+  const s = chatSettings();
+  if (s.text_only && !await ask('Attach files as files in this chat?', 'Sending real files can start a cooldown on it, especially on ChatGPT.', 'Attach as files')) return;
+  await setChat('text_only', !s.text_only); renderToolbar();
+};
+$('tbAsk').onclick = async () => {
+  const on = !chatSettings().agent_ask;
+  if (!on && !await ask('Let the AI change files in this chat without asking?', '', 'Turn off asking', true)) return;
+  await setChat('agent_ask', on); renderToolbar();
+};
+$('tbChat').onclick = e => { e.stopPropagation(); const r = $('tbChat').getBoundingClientRect(); openWsMenu(active, {x: r.left, y: r.bottom + 4}); };
+function showFolder() {  // tools on: one quiet line naming the folder; everything else lives in the tools menu
+  const name = wsFor().split(/[\\/]/).filter(Boolean).pop() || 'the folder you name';
+  $('wsbar').innerHTML = toolsOn ? `Tools in <a id="wsLink" title="${esc(wsFor())}">${esc(name)}</a>` : '';
+  if ($('wsLink')) $('wsLink').onclick = e => { e.stopPropagation(); openWsMenu(); };
+  $('input').placeholder = toolsOn ? `Give ${names[prov]} a task` : `Message ${names[prov]}`;
+  $('tools').title = toolsOn ? `Tools on, in ${wsFor()}. Right-click for this chat's folder and settings.` : "Tools: let the AI read, search, edit and run things in a folder. Right-click for this chat's folder and settings.";
+  applyTextOnly();
+  renderToolbar();
+}
+async function tellSetup() {  // tools on, then tell the AI where it runs and what it can use
+  if (!wsFor() && !(await askFolder())) return;
+  if (!toolsOn) $('tools').click();
+  const r = await fetch(`/api/environment?provider=${prov}&chat=${encodeURIComponent(active || '')}&workspace=${encodeURIComponent(active ? '' : newFolder)}`).then(r => r.json());
+  $('input').value = r.text;
+  send();
+}
+let showTools = false;  // tool activity (calls, results): hidden unless switched on in the chat menu
+try { showTools = localStorage.getItem('fh-show-tools') === '1'; } catch { }
+document.body.classList.toggle('show-tools', showTools);
+let newSettings = {};  // settings picked for a new chat before it has an id; sent with its first message
+function chatSettings(id = active) {  // a chat's settings: its own, else the defaults
+  const d = {text_only: status.text_only, agent_ask: status.agent_ask, agent_steps: status.agent_steps};
+  return id ? (folders[wsKey(id)]?.settings || {...d, own: []}) : {...d, ...newSettings, own: Object.keys(newSettings)};
+}
+async function setChat(name, value, id = active) {  // value null = back to the default
+  if (!id) { if (value === null) delete newSettings[name]; else newSettings[name] = value; }
+  else {
+    const r = await post('/api/chat-settings', {provider: prov, chat: id, name, value});
+    if (r.error) return toast(r.error);
+    folders[wsKey(id)] = {...(folders[wsKey(id)] || {}), settings: r};
+  }
+  applyTextOnly();
+}
+// the chat menu: for the open chat (wrench, right-click) or any chat in the list (right-click it, at the pointer)
+async function openWsMenu(id = active, at = null) {
+  if (id) await loadFolder(id);  // fresh "allowed" list: approvals can change it while the menu is closed
+  const m = $('wsmenu'), s = chatSettings(id), tag = n => s.own.includes(n) ? '' : ' <small>default</small>';
+  const other = id && id !== active, title = myChats().find(c => c.id === id)?.title;
+  // the site's own menu first, in its order (Fountainhead does Rename, Pin, Archive and Delete itself)
+  const site = id ? (status.menus?.[prov] || []).map(it => `<button data-site="${esc(it)}"${it === 'Delete' ? ' class="danger"' : ''}>${esc(it)}${
+    ['Rename', 'Delete'].includes(it) ? '…' : ''}${SITE_HERE.has(it) ? '' : ` <small>opens ${esc(names[prov])} ↗</small>`}</button>`).join('') : '';
+  m.innerHTML = `${other ? `<div class="head"><span>${esc(title || 'Chat')}</span></div><button data-ws="open">Open</button>` : ''}
+    ${site ? `${other ? '<div class="sep"></div>' : ''}${site}<div class="sep"></div>` : ''}
+    <div class="head">Folder${wsOwn(id) ? '' : ' (default)'}<br><span>${esc(wsFor(id) || 'none')}</span></div>
+    <button data-ws="pick">Choose folder…</button>${wsOwn(id) ? '<button data-ws="clear">Use default folder</button>' : ''}
+    ${folders[wsKey(id)]?.allowed?.length ? `<button data-ws="ask" title="Now allowed without asking: ${esc(folders[wsKey(id)].allowed.join(', ').replace('*', 'everything'))}">Ask before every action again</button>` : ''}
+    ${other ? '' : `<button data-ws="tell" title="Injects information about its workspace: this PC, this chat's folder and the tools ${esc(names[prov])} can use. It is sent as a message in this chat.">Tell the AI about this folder</button>`}
+    <div class="sep"></div><div class="head">Settings</div>
+    <button data-ws="textonly">Text only: ${s.text_only ? 'on' : 'off'}${tag('text_only')}</button>
+    <button data-ws="agentask">Ask before actions: ${s.agent_ask ? 'on' : 'off'}${tag('agent_ask')}</button>
+    <button data-ws="steps">Tool step limit: ${s.agent_steps}${tag('agent_steps')}</button>
+    ${s.own.length ? '<button data-ws="defaults">Use the default settings</button>' : ''}
+    <div class="sep"></div><button data-ws="toggletools">Tool activity: ${showTools ? 'shown' : 'hidden'}</button>
+`;
+  // at the pointer for a list right-click; otherwise its usual place above the message box
+  Object.assign(m.style, at ? {position: 'fixed', bottom: 'auto', left: `${Math.min(at.x, innerWidth - 250)}px`, top: `${at.y}px`}
+    : {position: '', bottom: '', left: '', top: ''});
+  m.hidden = false;
+  if (at) m.style.top = `${Math.max(8, Math.min(at.y, innerHeight - m.offsetHeight - 8))}px`;  // fits on screen
+  m.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    m.hidden = true;
+    if (b.dataset.site) return siteAction(id, b.dataset.site);
+    ({open: () => openChat(id), pick: () => askFolder(id), clear: () => setFolder('', id), tell: tellSetup,
+      ask: () => post('/api/allowed', {provider: prov, chat: id}).then(() => loadFolder(id)),
+      textonly: async () => (!s.text_only || await ask('Attach files as files in this chat?', 'Sending real files can start a cooldown on it, especially on ChatGPT.', 'Attach as files'))
+        && setChat('text_only', !s.text_only, id),
+      agentask: async () => (!s.agent_ask || await ask('Let the AI change files in this chat without asking?', '', 'Turn off asking', true))
+        && setChat('agent_ask', !s.agent_ask, id),
+      steps: async () => { const n = parseInt(await askText('Most tool steps per task in this chat (1-200)', String(s.agent_steps)), 10);
+        if (n >= 1 && n <= 200) setChat('agent_steps', n, id); },
+      defaults: () => s.own.forEach(n => setChat(n, null, id)),
+      toggletools: () => { showTools = !showTools; try { localStorage.setItem('fh-show-tools', showTools ? '1' : '0'); } catch { }
+        document.body.classList.toggle('show-tools', showTools); }})[b.dataset.ws]();
+  };
+}
+async function toggleTools() {
+  if (!toolsOn && !wsFor() && !(await askFolder())) return;
+  toolsOn = !toolsOn;
+  $('tools').setAttribute('aria-pressed', toolsOn);
+  showFolder();
+}
+$('tools').onclick = toggleTools;
+$('tools').oncontextmenu = e => { e.preventDefault(); openWsMenu(); };
+document.addEventListener('click', e => { if (!e.target.closest('#wsmenu')) $('wsmenu').hidden = true; });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('wsmenu').hidden = true; });
+document.addEventListener('keydown', e => {  // Ctrl+N new chat, Ctrl+K find a chat, Esc stops the reply you are looking at
+  if (document.querySelector('dialog[open]')) return;
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl && e.key.toLowerCase() === 'n') { e.preventDefault(); showView('chat'); newChat(); }
+  else if (ctrl && e.key.toLowerCase() === 'k') { e.preventDefault(); showView('chat'); $('search').focus(); $('search').select(); }
+  else if (e.key === 'Escape' && view === 'chat' && $('wsmenu').hidden) {
+    const stop = [...document.querySelectorAll('#col [data-act="stop"]')].pop();
+    if (stop) { e.preventDefault(); stop.click(); }
+  }
+});
+function showPrompt(p) {  // a tool waiting for your OK, or the AI asking you something
+  if (document.querySelector(`[data-prompt="${p.id}"]`)) return;
+  const d = document.createElement('div');
+  d.className = 'prompt';
+  d.dataset.prompt = p.id;
+  const cid = jobChat.get(p.task), title = (chats[p.provider] || []).find(c => c.id === cid)?.title;
+  const who = `${esc(names[p.provider] || p.provider)} · ${title ? esc(title) : 'a new chat'}` +
+    (cid && cid !== active ? ` <a href="#" data-openchat="${esc(cid)}">Open chat</a>` : '');
+  d.innerHTML = p.kind === 'approval'
+    ? `<b>${who} wants to use <code>${esc(p.tool)}</code></b><pre>${esc(p.text)}</pre>
+       <div class="row"><button class="btn" data-ok="1">Allow</button><button class="btn ghost" data-ok="0">Deny</button>
+       <details class="more-allow"><summary>Always allow...</summary><div class="row">
+       <button class="btn ghost" data-ok="always" title="Don't ask again for ${p.tool === 'powershell' ? 'this exact command' : esc(p.tool)} in this chat for one hour">${p.tool === 'powershell' ? 'This command' : esc(p.tool)} in this chat, 1 hour</button>
+       <button class="btn ghost" data-ok="all" title="Don't ask again for anything in this chat for one hour. Undo it from Chat in the bar under the chat's title.">Everything in this chat, 1 hour</button></div></details></div>`
+    : `<b>${who} asks:</b><p>${esc(p.text)}</p><textarea rows="2" placeholder="Your answer"></textarea>
+       <div class="row"><button class="btn" data-answer>Send answer</button><button class="btn ghost" data-ok="0">Skip</button></div>`;
+  d.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const body = {id: p.id};
+    if (b.dataset.answer !== undefined) body.answer = d.querySelector('textarea').value.trim();
+    else { body.allow = b.dataset.ok !== '0'; body.always = ['always', 'all'].includes(b.dataset.ok); body.scope = b.dataset.ok === 'all' ? 'all' : 'tool'; }
+    post('/api/respond', body);
+    d.remove();
+  };
+  $('prompts').append(d);
+}
+loadFolder();
+// several copies running: other programs reach one of them through the main ports. Until you pick one, each
+// window shows a big box; pressing it there makes that window's copy the one other programs use.
+async function checkTarget() {
+  const t = await fetch('/api/target').then(r => r.json()).catch(() => null);
+  if (!t) return;
+  let box = $('targetBox');
+  if (!t.conflict) { box?.remove(); return; }
+  if (box) return;
+  box = document.createElement('div'); box.id = 'targetBox';
+  box.innerHTML = `<button type="button"><b>Use ${esc(t.this ? `"${t.this}"` : 'this Fountainhead')} for other programs</b>
+    <span>${t.running} Fountainheads are running. Other programs and AIs that use Fountainhead's ports will talk to the one you press this in.</span></button>`;
+  box.querySelector('button').onclick = async () => { await post('/api/target', {}); box.remove(); toast('Other programs now use this Fountainhead.'); renderCopies(true); };
+  document.querySelector('main').prepend(box);
+}
+checkTarget();  // and again whenever the person comes back to this window (copies start and stop elsewhere)
+window.addEventListener('focus', checkTarget);
+// 3.1.10: Settings redraws on every status change, and each draw asked every running copy for its state twice (copies
+// and target both list them): with many copies that was the lag. The list is re-read at most every 5 s (at once after a
+// change you make), and the last one stays on screen meanwhile instead of flashing "Looking for copies...".
+let copiesHtml = '', copiesAt = 0;
+async function renderCopies(force) {
+  if ($('copyList') && copiesHtml && $('copyList').innerHTML !== copiesHtml) $('copyList').innerHTML = copiesHtml;
+  if (!force && Date.now() - copiesAt < 5000) return;
+  copiesAt = Date.now();
+  const list = await fetch('/api/copies').then(r => r.json()).catch(() => null);
+  if (!list || !$('copyList')) return;
+  const tg = (await fetch('/api/target').then(r => r.json()).catch(() => ({}))).name || '';
+  copiesHtml = list.map(c => `<div class="copy-row"><div><b>${esc(c.name || 'Main')}</b>${c.this ? ' (this one)' : ''}${c.name === tg ? ' · used by other programs' : ''}
+    <small>Port ${c.ports.in} · ${c.running ? `${esc(c.state || 'running')} · ${c.accounts?.length ? 'signed in: ' + esc(c.accounts.join(', ')) : 'not signed in'}` : 'not running'}</small></div>
+    ${c.this ? (c.name === tg ? '' : '<button class="btn ghost" data-usetarget>Use for other programs</button>')
+      : !c.name ? '' : `<button class="btn ghost" data-copyopen="${esc(c.name)}">${c.running ? 'Show' : 'Start'}</button>`}
+    <button class="btn ghost" data-copywin="${esc(c.name)}" data-on="${c.window === false ? 1 : 0}" title="API mode: no window, only the server and hidden browsers (less memory). Sign-in windows still open.">${c.window === false ? 'Window: off' : 'Window: on'}</button>
+    <span class="provs" title="AIs that keep a browser open; the others open on their first job">${['chatgpt', 'gemini', 'grok'].map(k => `<label><input type="checkbox" data-copyprov="${esc(c.name)}" value="${k}" ${(c.providers || Object.keys(names)).includes(k) ? 'checked' : ''}>${esc(names[k])}</label>`).join(' ')}</span></div>`).join('');
+  if ($('copyList').innerHTML !== copiesHtml) $('copyList').innerHTML = copiesHtml;
+}
+async function startCopy(name) {
+  const r = await fetch('/api/copies', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name})})
+    .then(r => r.json()).catch(() => ({error: 'Fountainhead is not responding.'}));
+  if (r.error) { toast(r.error); return; }
+  // the answer comes once the copy is up (or has exited): no timed redraw, the list shows what is true now
+  toast(r.ready === false ? `${r.name} didn't start: it exited before its ports opened.` : `${r.name} is running on port ${r.ports.in}.`);
+  renderCopies(true);
+}
+document.addEventListener('click', e => {
+  const w = e.target.closest('[data-copywin]');
+  if (w) { post('/api/copies', {name: w.dataset.copywin, window: w.dataset.on === '1'}).then(r => {
+    toast(r.error || (r.window ? 'Window on.' : 'Window off (API mode): the copy keeps running without it.'));
+    renderCopies(true); }); return; }
+  if (e.target.closest('[data-usetarget]')) { post('/api/target', {}).then(() => { $('targetBox')?.remove(); renderCopies(true); }); return; }
+  const b = e.target.closest('#copyStart, [data-copyopen]');
+  if (!b) return;
+  if (b.id === 'copyStart') { const n = $('copyNew').value.trim(); if (n) { startCopy(n); $('copyNew').value = ''; } else $('copyNew').focus(); }
+  else startCopy(b.dataset.copyopen);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'copyNew') $('copyStart').click(); });
+document.addEventListener('change', e => {
+  const b = e.target.closest('[data-copyprov]');
+  if (!b) return;
+  const providers = [...document.querySelectorAll(`[data-copyprov="${CSS.escape(b.dataset.copyprov)}"]:checked`)].map(x => x.value);
+  if (!providers.length) { b.checked = true; toast('Keep at least one AI.'); return; }
+  post('/api/copies', {name: b.dataset.copyprov, providers}).then(r => { toast(r.error || 'Saved: the other AIs open on their first job.'); renderCopies(true); });
+});
+fetch('/api/telemetry').then(r => r.json()).then(t => {
+  if (t.copy) { $('copyName').textContent = t.copy; $('copyName').hidden = false; document.title = `Fountainhead · ${t.copy}`; }
+}).catch(() => {});
+if (location.hash === '#copies') {  // the copies list, its name box focused as soon as Settings draws it
+  showView('tel');
+  new MutationObserver((_, o) => { if ($('copyNew')) { $('copyNew').focus(); o.disconnect(); } }).observe(document.body, {childList: true, subtree: true});
+}
+// coming back to the window re-reads the site's chat list (chats deleted or made elsewhere); the app limits how often
+const syncChats = () => { if (document.visibilityState === 'visible') post('/api/chats', {provider: prov}); };
+window.addEventListener('focus', syncChats);
+document.addEventListener('visibilitychange', syncChats);
+renderProvs();
+// tick the cooldown countdowns on the provider cards
+setInterval(() => { if (Object.values(status.cooldown || {}).some(u => u > Date.now() / 1000)) renderProvs(); }, 1000);
+// Settings redraws when something it shows changes (pushed over /api/events), not on a timer: one read at a time
+let telBusy = false, telAgain = false;
+const telSoon = async () => {
+  if (view !== 'tel') return;
+  if (telBusy) { telAgain = true; return; }
+  telBusy = true;
+  try { await refreshTel(); } finally { telBusy = false; }
+  if (telAgain) { telAgain = false; telSoon(); }
+};
+['status', 'tabs', 'answer', 'job_state', 'job_wait', 'step', 'log', 'models', 'chats'].forEach(k => on(k, telSoon));
+ta.focus();
+</script>
+</body>
+</html>

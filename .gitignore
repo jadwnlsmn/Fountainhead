@@ -1,0 +1,12 @@
+# Source only: everything is left out unless listed below
+/*
+!/.gitignore
+!/*.py
+!/ui.html
+!/build.bat
+!/installer.iss
+!/version.txt
+!/logo.ico
+!/logo.png
+!/vendor/
+__pycache__/

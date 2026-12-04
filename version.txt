@@ -1,0 +1,16 @@
+# Windows version resource for Fountainhead.exe (PyInstaller --version-file). Keep in step with APP_VERSION.
+VSVersionInfo(
+  ffi=FixedFileInfo(filevers=(3, 1, 22, 0), prodvers=(3, 1, 22, 0), mask=0x3f, flags=0x0, OS=0x40004,
+                    fileType=0x1, subtype=0x0, date=(0, 0)),
+  kids=[
+    StringFileInfo([StringTable('040904B0', [
+      StringStruct('CompanyName', 'Fountainhead'),
+      StringStruct('FileDescription', 'Fountainhead'),
+      StringStruct('FileVersion', '3.1.22'),
+      StringStruct('InternalName', 'Fountainhead'),
+      StringStruct('OriginalFilename', 'Fountainhead.exe'),
+      StringStruct('ProductName', 'Fountainhead'),
+      StringStruct('ProductVersion', '3.1.22')])]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
